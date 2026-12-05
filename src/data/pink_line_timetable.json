@@ -1,0 +1,22 @@
+{
+  "line_name": "Pune Metro Pink Line (Line 3)",
+  "corridor": "Maan (Hinjawadi Phase 3) - District Court (Shivajinagar)",
+  "reliable_station_timetable_available": false,
+  "reason": "Exact station-by-station departure schedules vary by station and phased openings and are not bundled from an authoritative live Pune Metro feed. Demand planning falls back to src/data/rush_profiles.json unless reliable station-level timings are supplied.",
+  "verified_corridor_overview": {
+    "first_train_terminals": "06:00",
+    "last_train_maan": "22:30",
+    "last_train_district_court": "23:40",
+    "corridor_length_km": 23.3,
+    "interchange_station": "District Court"
+  },
+  "general_operational_estimates": {
+    "is_estimate": true,
+    "morning_peak_window_estimate": "07:30-10:30",
+    "evening_peak_window_estimate": "17:00-20:30",
+    "peak_headway_minutes_estimate": "5.5-6 minutes (estimate)",
+    "off_peak_headway_minutes_estimate": "10-12 minutes (estimate)",
+    "notes": "Peak windows and commuter demand waves are planning estimates, not measured ridership statistics."
+  },
+  "stations": []
+}

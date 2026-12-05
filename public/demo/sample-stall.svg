@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBE7A1"/>
+      <stop offset="100%" stop-color="#F7C97E"/>
+    </linearGradient>
+    <pattern id="awning" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="20" height="40" fill="#E8602C"/>
+      <rect x="20" width="20" height="40" fill="#FFF7DF"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <!-- Metro Viaduct -->
+  <rect x="0" y="95" width="640" height="16" fill="#1F3D36" opacity="0.25"/>
+  <rect x="90" y="111" width="18" height="120" fill="#1F3D36" opacity="0.2"/>
+  <rect x="310" y="111" width="18" height="120" fill="#1F3D36" opacity="0.2"/>
+  <rect x="530" y="111" width="18" height="120" fill="#1F3D36" opacity="0.2"/>
+  <!-- Metro Train -->
+  <g transform="translate(150, 62)">
+    <rect x="0" y="0" width="290" height="34" rx="10" fill="#1F3D36"/>
+    <rect x="8" y="6" width="38" height="15" rx="3" fill="#FBE7A1"/>
+    <rect x="56" y="6" width="46" height="15" rx="3" fill="#FBE7A1"/>
+    <rect x="112" y="6" width="46" height="15" rx="3" fill="#FBE7A1"/>
+    <rect x="168" y="6" width="46" height="15" rx="3" fill="#FBE7A1"/>
+    <rect x="224" y="6" width="54" height="15" rx="3" fill="#FBE7A1"/>
+    <rect x="0" y="25" width="290" height="4" fill="#E8602C"/>
+  </g>
+  <!-- Stall Frame -->
+  <rect x="110" y="150" width="420" height="220" rx="8" fill="#FFF8E3" stroke="#1F3D36" stroke-width="4"/>
+  <!-- Awning -->
+  <path d="M90 150 L550 150 L565 198 L75 198 Z" fill="url(#awning)" stroke="#1F3D36" stroke-width="4"/>
+  <!-- Chalkboard Sign -->
+  <rect x="140" y="212" width="150" height="86" rx="6" fill="#1F3D36" stroke="#8C4A27" stroke-width="4"/>
+  <text x="215" y="240" text-anchor="middle" fill="#FBE7A1" font-family="sans-serif" font-size="14" font-weight="bold">GARAM CHAI ₹15</text>
+  <text x="215" y="262" text-anchor="middle" fill="#FFF7DF" font-family="sans-serif" font-size="12">BUN MASKA ₹25</text>
+  <text x="215" y="282" text-anchor="middle" fill="#FFB27D" font-family="sans-serif" font-size="12">SAMOSA / VADA PAV ₹20</text>
+  <!-- Counter -->
+  <rect x="100" y="308" width="440" height="62" rx="6" fill="#C97B42" stroke="#1F3D36" stroke-width="4"/>
+  <!-- Chai Kettle & Glasses -->
+  <rect x="330" y="258" width="52" height="50" rx="8" fill="#B5BFC2" stroke="#1F3D36" stroke-width="3"/>
+  <path d="M382 270 Q402 270 398 292 L382 292" fill="none" stroke="#1F3D36" stroke-width="3"/>
+  <path d="M344 248 Q340 232 348 222" fill="none" stroke="#E8602C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M362 248 Q358 230 366 220" fill="none" stroke="#E8602C" stroke-width="3" stroke-linecap="round"/>
+  <!-- Snack Tray -->
+  <ellipse cx="458" cy="298" rx="46" ry="12" fill="#E8602C" stroke="#1F3D36" stroke-width="3"/>
+  <polygon points="432,294 446,268 460,294" fill="#E39D34" stroke="#1F3D36" stroke-width="2.5"/>
+  <polygon points="455,296 470,268 485,296" fill="#E39D34" stroke="#1F3D36" stroke-width="2.5"/>
+  <circle cx="445" cy="296" r="10" fill="#D9822B" stroke="#1F3D36" stroke-width="2.5"/>
+  <!-- Ground -->
+  <rect x="0" y="370" width="640" height="30" fill="#1F3D36"/>
+</svg>
