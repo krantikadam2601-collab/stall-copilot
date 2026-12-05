@@ -33,7 +33,7 @@
 
   <div class="paper-overlay" aria-hidden="true"></div>
 
-  <!-- Top Striped Awning & App Header -->
+  <!-- Top Striped Awning & Compact App Header -->
   <header class="site-header" id="site-header">
     <div class="awning-strip" aria-hidden="true"></div>
     <div class="header-inner">
@@ -63,34 +63,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Main Vendor Navigation -->
-    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
-      <a href="#dashboard" class="nav-pill" data-route="dashboard">
-        <span class="nav-icon" data-nav-icon="dashboard" aria-hidden="true"></span>
-        <span data-i18n="navDashboard">Home</span>
-      </a>
-      <a href="#setup" class="nav-pill" data-route="setup">
-        <span class="nav-icon" data-nav-icon="setup" aria-hidden="true"></span>
-        <span data-i18n="navSetup">Setup</span>
-      </a>
-      <a href="#plan" class="nav-pill" data-route="plan">
-        <span class="nav-icon" data-nav-icon="plan" aria-hidden="true"></span>
-        <span data-i18n="navPlan">Plan</span>
-      </a>
-      <a href="#offers" class="nav-pill" data-route="offers">
-        <span class="nav-icon" data-nav-icon="offers" aria-hidden="true"></span>
-        <span data-i18n="navOffers">Offers</span>
-      </a>
-      <a href="#evening" class="nav-pill" data-route="evening">
-        <span class="nav-icon" data-nav-icon="evening" aria-hidden="true"></span>
-        <span data-i18n="navEvening">Evening</span>
-      </a>
-      <a href="#log" class="nav-pill" data-route="log">
-        <span class="nav-icon" data-nav-icon="log" aria-hidden="true"></span>
-        <span data-i18n="navLog">AI Log</span>
-      </a>
-    </nav>
   </header>
 
   <!-- Friendly Status / Error Banner -->
@@ -111,6 +83,34 @@
 
   <!-- Main Hash-Routed Content -->
   <main class="app-main" id="app-main" tabindex="-1"></main>
+
+  <!-- Fixed Bottom Vendor Navigation -->
+  <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+    <a href="#today" class="nav-pill" data-route="today">
+      <span class="nav-icon" data-nav-icon="dashboard" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navDashboard">Today</span>
+    </a>
+    <a href="#setup" class="nav-pill" data-route="setup">
+      <span class="nav-icon" data-nav-icon="setup" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navSetup">Setup</span>
+    </a>
+    <a href="#plan" class="nav-pill" data-route="plan">
+      <span class="nav-icon" data-nav-icon="plan" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navPlan">Plan</span>
+    </a>
+    <a href="#offers" class="nav-pill" data-route="offers">
+      <span class="nav-icon" data-nav-icon="offers" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navOffers">Offers</span>
+    </a>
+    <a href="#evening" class="nav-pill" data-route="evening">
+      <span class="nav-icon" data-nav-icon="evening" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navEvening">Evening</span>
+    </a>
+    <a href="#/how" class="nav-pill" data-route="how">
+      <span class="nav-icon" data-nav-icon="log" aria-hidden="true"></span>
+      <span class="nav-label" data-i18n="navHow">How</span>
+    </a>
+  </nav>
 
   <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

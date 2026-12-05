@@ -130,11 +130,12 @@
       appTagline: 'मेट्रो गर्दीनुसार स्टॉल मदत',
       demoBadge: 'डेमो डेटा',
       demoModeBtn: 'डेमो मोड',
-      navDashboard: 'मुख्य पान',
+      navDashboard: 'आज',
       navSetup: 'सेटअप',
       navPlan: 'प्लॅन',
       navOffers: 'ऑफर्स',
       navEvening: 'संध्याकाळ',
+      navHow: 'कसे चालते',
       navLog: 'AI नोंदी',
       dashWelcomeTitle: 'नमस्कार! आजचा स्टॉल प्लॅन तयार करूया',
       dashWelcomeSub: 'मेट्रोच्या गर्दीनुसार तुमचा चहा-नाश्त्याचा साठा आणि ऑफर्स नियोजित करा.',
@@ -163,7 +164,7 @@
       heroKicker: 'लहान स्टॉल, मोठी स्वप्ने',
       heroTitle: 'मेट्रोच्या प्रत्येक ट्रेननुसार तुमचा स्टॉल चालवा',
       heroLead: 'फोटो काढा, मराठी किंवा हिंदीत बोला आणि काही सेकंदात स्टॉक प्लॅन व ऑफर्स मिळवा.',
-      heroBtnStart: 'सुरू करा',
+      heroBtnStart: 'मी विक्रेता आहे',
       heroBtnDemo: 'डेमो पहा',
       heroBtnDash: 'डॅशबोर्ड उघडा',
       loginBadge: 'डेमो लॉगिन',
@@ -267,11 +268,12 @@
       appTagline: 'मेट्रो भीड़ अनुसार स्टॉल मदद',
       demoBadge: 'डेमो डेटा',
       demoModeBtn: 'डेमो मोड',
-      navDashboard: 'होम',
+      navDashboard: 'आज',
       navSetup: 'सेटअप',
       navPlan: 'प्लान',
       navOffers: 'ऑफ़र',
-      navEvening: 'शाम अपडेट',
+      navEvening: 'शाम',
+      navHow: 'कैसे काम',
       navLog: 'AI लॉग',
       dashWelcomeTitle: 'नमस्ते! आज का स्टॉल प्लान तैयार करें',
       dashWelcomeSub: 'मेट्रो की भीड़ के हिसाब से अपना स्टॉक और ऑफ़र तय करें।',
@@ -300,7 +302,7 @@
       heroKicker: 'छोटे स्टॉल, बड़ी कहानियाँ',
       heroTitle: 'मेट्रो की हर ट्रेन के साथ अपने स्टॉल को स्मार्ट बनाएं',
       heroLead: 'स्टॉल की फ़ोटो लें, हिंदी या मराठी में बोलें और तुरंत स्टॉक प्लान व ऑफ़र पाएं।',
-      heroBtnStart: 'शुरू करें',
+      heroBtnStart: 'मैं विक्रेता हूँ',
       heroBtnDemo: 'डेमो देखें',
       heroBtnDash: 'डैशबोर्ड खोलें',
       loginBadge: 'डेमो लॉगिन',
@@ -404,11 +406,12 @@
       appTagline: 'Metro Footfall AI Helper',
       demoBadge: 'Demo data',
       demoModeBtn: 'Demo mode',
-      navDashboard: 'Home',
+      navDashboard: 'Today',
       navSetup: 'Setup',
       navPlan: 'Plan',
       navOffers: 'Offers',
       navEvening: 'Evening',
+      navHow: 'How',
       navLog: 'AI Log',
       dashWelcomeTitle: 'Welcome! Ready to plan your stall day',
       dashWelcomeSub: 'Keep stock and offers synced with nearby metro footfall.',
@@ -437,7 +440,7 @@
       heroKicker: 'Small Stalls, Big Stories',
       heroTitle: 'Sync your street stall with every metro rush',
       heroLead: 'Snap your stall, speak in Marathi or Hindi, and get a time-based stock plan & offers in seconds.',
-      heroBtnStart: 'Get Started',
+      heroBtnStart: "I'm a vendor",
       heroBtnDemo: 'Try Demo Mode',
       heroBtnDash: 'Open Dashboard',
       loginBadge: 'Demo login',
@@ -1094,18 +1097,14 @@
           <p class="hero-lead">${escapeHtml(t('heroLead'))}</p>
 
           <div class="action-row">
-            <a href="${state.vendor ? (state.profile.completed ? '#dashboard' : '#onboarding') : '#login'}" class="btn btn-primary" id="btn-hero-start">
-              <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+            <a href="${state.vendor ? (state.profile.completed ? '#today' : '#onboarding') : '#login'}" class="btn btn-primary" id="btn-hero-start">
+              <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
               <span>${escapeHtml(t('heroBtnStart'))}</span>
             </a>
             <button type="button" class="btn btn-secondary" id="btn-hero-demo">
               <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
               <span>${escapeHtml(t('heroBtnDemo'))}</span>
             </button>
-            <a href="#login" class="btn btn-outline">
-              <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
-              <span>${escapeHtml(t('btnDemoLogin'))}</span>
-            </a>
           </div>
         </div>
       </section>
@@ -2138,7 +2137,7 @@
     if (state.route === 'hero') main.innerHTML = renderHeroView();
     else if (state.route === 'login') main.innerHTML = renderLoginView();
     else if (state.route === 'onboarding') main.innerHTML = renderOnboardingView();
-    else if (state.route === 'dashboard') main.innerHTML = renderDashboardView();
+    else if (state.route === 'today' || state.route === 'dashboard') main.innerHTML = renderDashboardView();
     else if (state.route === 'plan') main.innerHTML = renderPlanView();
     else if (state.route === 'offers') main.innerHTML = renderOffersView();
     else if (state.route === 'evening') main.innerHTML = renderEveningView();
@@ -2149,20 +2148,24 @@
   }
 
   function navigate(route) {
-    const valid = ['hero', 'login', 'onboarding', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
-    const target = valid.includes(route) ? route : 'hero';
+    const clean = String(route || '').replace(/^#?\/?/, '');
+    const normalized = clean === 'dashboard' ? 'today' : clean;
+    const valid = ['hero', 'login', 'onboarding', 'today', 'setup', 'plan', 'offers', 'evening', 'log', 'how'];
+    const target = valid.includes(normalized) ? normalized : 'hero';
     state.route = target;
-    if (window.location.hash !== '#' + target) {
-      window.location.hash = '#' + target;
+    const hashTarget = target === 'how' ? '#/how' : '#' + target;
+    if (window.location.hash !== hashTarget) {
+      window.location.hash = hashTarget;
     } else {
       render();
     }
   }
 
   function syncRouteFromHash() {
-    const raw = (window.location.hash || '#hero').replace(/^#/, '');
-    const valid = ['hero', 'login', 'onboarding', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
-    state.route = valid.includes(raw) ? raw : 'hero';
+    const raw = (window.location.hash || '#hero').replace(/^#\/?/, '');
+    const normalized = raw === 'dashboard' ? 'today' : raw;
+    const valid = ['hero', 'login', 'onboarding', 'today', 'setup', 'plan', 'offers', 'evening', 'log', 'how'];
+    state.route = valid.includes(normalized) ? normalized : 'hero';
     render();
   }
 
