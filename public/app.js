@@ -271,6 +271,22 @@
       changesHeading: 'उद्याच्या प्लॅनमध्ये बदल',
       noneLabel: 'काही नाही',
       micNotSupported: 'या ब्राउझरमध्ये माइक उपलब्ध नाही — खाली लिहा किंवा डेमो वापरा.',
+      micPermissionDenied: 'माइकची परवानगी नाकारली गेली. कृपया परवानगी द्या किंवा खाली मजकूर लिहा.',
+      cameraPermissionDenied: 'फोटो किंवा कॅमेरा उघडता आला नाही. कृपया नमुना फोटो वापरा किंवा पुन्हा प्रयत्न करा.',
+      stallOptChai: 'चहा आणि नाश्ता स्टॉल',
+      stallOptVada: 'वडापाव आणि समोसा गाडी',
+      stallOptPoha: 'नाश्ता आणि पोहे कॉर्नर',
+      stallOptJuice: 'फळे आणि ज्यूस स्टॉल',
+      stationCivilCourt: 'सिव्हिल कोर्ट मेट्रो',
+      stationSwargate: 'स्वारगेट मेट्रो',
+      stationDadar: 'दादर मेट्रो',
+      stationAndheri: 'अंधेरी मेट्रो',
+      stationVanaz: 'वनाज मेट्रो',
+      logDetectedPrefix: 'ओळखलेल्या वस्तू:',
+      logPlanPrefix: 'स्टॉक प्लॅन तयार (वेळ स्लॉट):',
+      logOffersPrefix: 'तयार केलेल्या ऑफर्स:',
+      logEveningDone: 'संध्याकाळच्या माहितीवरून उद्याचा प्लॅन अपडेट झाला.',
+      logProfileDone: 'स्टॉल प्रोफाइल सेव्ह झाले.',
       demoLoadedToast: 'डेमो डेटा तयार आहे!',
       catalogReadyToast: 'वस्तू यादी तयार झाली!',
       planReadyToast: 'स्टॉक प्लॅन तयार झाला!',
@@ -425,6 +441,22 @@
       changesHeading: 'कल के प्लान में बदलाव',
       noneLabel: 'कुछ नहीं',
       micNotSupported: 'इस ब्राउज़र में माइक उपलब्ध नहीं है — नीचे लिखें या डेमो चलाएं।',
+      micPermissionDenied: 'माइक की अनुमति नहीं मिली। कृपया अनुमति दें या नीचे टाइप करें।',
+      cameraPermissionDenied: 'फ़ोटो या कैमरा नहीं खुल सका। कृपया सैंपल फ़ोटो चुनें या फिर प्रयास करें।',
+      stallOptChai: 'चाय और नाश्ता स्टॉल',
+      stallOptVada: 'वड़ा पाव और समोसा ठेला',
+      stallOptPoha: 'नाश्ता और पोहा कॉर्नर',
+      stallOptJuice: 'फल और जूस स्टॉल',
+      stationCivilCourt: 'सिविल कोर्ट मेट्रो',
+      stationSwargate: 'स्वारगेट मेट्रो',
+      stationDadar: 'दादर मेट्रो',
+      stationAndheri: 'अंधेरी मेट्रो',
+      stationVanaz: 'वनाज़ मेट्रो',
+      logDetectedPrefix: 'पहचाने गए उत्पाद:',
+      logPlanPrefix: 'स्टॉक प्लान तैयार (स्लॉट):',
+      logOffersPrefix: 'तैयार किए गए ऑफ़र:',
+      logEveningDone: 'शाम के फीडबैक से कल का प्लान अपडेट हुआ।',
+      logProfileDone: 'स्टॉल प्रोफ़ाइल सेव हो गई।',
       demoLoadedToast: 'डेमो डेटा तैयार है!',
       catalogReadyToast: 'सामान सूची तैयार हो गई!',
       planReadyToast: 'स्टॉक प्लान तैयार हो गया!',
@@ -579,6 +611,22 @@
       changesHeading: 'Plan Adjustments',
       noneLabel: 'None',
       micNotSupported: 'Microphone is unavailable here — type below or use Demo mode.',
+      micPermissionDenied: 'Microphone permission was denied. Allow mic access or type below.',
+      cameraPermissionDenied: 'Could not open photo or camera. Try Sample Photo or pick another image.',
+      stallOptChai: 'Chai & Snacks Stall',
+      stallOptVada: 'Vada Pav & Samosa Cart',
+      stallOptPoha: 'Breakfast & Poha Corner',
+      stallOptJuice: 'Fruit & Juice Stall',
+      stationCivilCourt: 'Civil Court Metro',
+      stationSwargate: 'Swargate Metro',
+      stationDadar: 'Dadar Metro',
+      stationAndheri: 'Andheri Metro',
+      stationVanaz: 'Vanaz Metro',
+      logDetectedPrefix: 'Detected products:',
+      logPlanPrefix: 'Created stock plan slots:',
+      logOffersPrefix: 'Generated promotional offers:',
+      logEveningDone: 'Updated tomorrow plan from evening feedback.',
+      logProfileDone: 'Saved stall profile.',
       demoLoadedToast: 'Demo data loaded!',
       catalogReadyToast: 'Product catalogue ready!',
       planReadyToast: 'Demand plan created!',
@@ -665,7 +713,8 @@
     plan: null,
     offers: null,
     eveningUpdate: null,
-    activityLog: []
+    activityLog: [],
+    lastBanner: null
   };
 
   let activeRecorder = null;
@@ -720,11 +769,14 @@
   }
 
   function clearBanner() {
+    state.lastBanner = null;
     const region = document.getElementById('banner-region');
     if (region) region.innerHTML = '';
   }
 
-  function showErrorBanner(message, includeDemoBtn) {
+  function showErrorBanner(messageKeyOrText, includeDemoBtn, isKey = false) {
+    state.lastBanner = { keyOrText: messageKeyOrText, includeDemoBtn, isKey };
+    const message = isKey ? t(messageKeyOrText) : messageKeyOrText;
     const region = document.getElementById('banner-region');
     if (!region) return;
     region.innerHTML = `
@@ -765,9 +817,14 @@
     });
 
     document.querySelectorAll('.nav-pill').forEach((pill) => {
-      const active = pill.getAttribute('data-route') === state.route;
+      const routeAttr = pill.getAttribute('data-route');
+      const active = routeAttr === state.route || (routeAttr === 'today' && state.route === 'dashboard');
       pill.classList.toggle('active', active);
     });
+
+    if (state.lastBanner && state.lastBanner.isKey) {
+      showErrorBanner(state.lastBanner.keyOrText, state.lastBanner.includeDemoBtn, true);
+    }
   }
 
   function hydrateStaticIcons() {
@@ -794,14 +851,33 @@
     });
   }
 
-  function appendActivityLog(text) {
+  function appendActivityLog(text, logKey = null, count = null) {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     state.activityLog.unshift({
       id: Date.now() + Math.random(),
       text,
+      logKey,
+      count,
       time: timeStr
     });
+  }
+
+  function formatLogText(entry) {
+    if (entry.logKey) {
+      const base = t(entry.logKey);
+      return entry.count !== null && entry.count !== undefined ? `${base} ${entry.count}` : base;
+    }
+    const raw = String(entry.text || '');
+    const mProd = raw.match(/Detected\s+(\d+)\s+products/i);
+    if (mProd) return `${t('logDetectedPrefix')} ${mProd[1]}`;
+    const mPlan = raw.match(/stock plan for\s+(\d+)\s+time slots/i);
+    if (mPlan) return `${t('logPlanPrefix')} ${mPlan[1]}`;
+    const mOffers = raw.match(/Generated\s+(\d+)\s+promotional offers/i);
+    if (mOffers) return `${t('logOffersPrefix')} ${mOffers[1]}`;
+    if (/evening/i.test(raw)) return t('logEveningDone');
+    if (/stall profile/i.test(raw)) return t('logProfileDone');
+    return raw;
   }
 
   /* ------------------------------------------------------------------------
@@ -901,7 +977,12 @@
         recorder.start();
         activeRecorder = recorder;
         return;
-      } catch (_) {
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          stopVoiceRecording();
+          showErrorBanner('micPermissionDenied', false, true);
+          return;
+        }
         // Fall back gracefully below
       }
     }
@@ -1003,7 +1084,7 @@
       if (state.transcript.trim()) fallback.transcript = state.transcript.trim();
       applyCatalogSuccess(fallback, true);
       render();
-      showErrorBanner(t('serverErrorFriendly'), true);
+      showErrorBanner('serverErrorFriendly', true, true);
     } finally {
       hideLoading();
     }
@@ -1036,7 +1117,7 @@
       if (state.vendorBusyWindow.trim()) fallback.rush_source = 'vendor';
       applyPlanSuccess(fallback, true);
       navigate('plan');
-      showErrorBanner(t('serverErrorFriendly'), true);
+      showErrorBanner('serverErrorFriendly', true, true);
     } finally {
       hideLoading();
     }
@@ -1061,7 +1142,7 @@
     } catch (_) {
       applyOffersSuccess(clone(DEMO_DATA.offers), true);
       navigate('offers');
-      showErrorBanner(t('serverErrorFriendly'), true);
+      showErrorBanner('serverErrorFriendly', true, true);
     } finally {
       hideLoading();
     }
@@ -1094,7 +1175,7 @@
       }
       applyEveningSuccess(fallback, true);
       render();
-      showErrorBanner(t('serverErrorFriendly'), true);
+      showErrorBanner('serverErrorFriendly', true, true);
     } finally {
       hideLoading();
     }
@@ -1218,17 +1299,17 @@
   function renderOnboardingView() {
     const step = state.onboardingStep;
     const stallOptions = [
-      'Chai & Snacks Stall',
-      'Vada Pav & Samosa Cart',
-      'Breakfast & Poha Corner',
-      'Fruit & Juice Stall'
+      { value: 'Chai & Snacks Stall', label: t('stallOptChai') },
+      { value: 'Vada Pav & Samosa Cart', label: t('stallOptVada') },
+      { value: 'Breakfast & Poha Corner', label: t('stallOptPoha') },
+      { value: 'Fruit & Juice Stall', label: t('stallOptJuice') }
     ];
     const stationOptions = [
-      'Civil Court Metro',
-      'Swargate Metro',
-      'Dadar Metro',
-      'Andheri Metro',
-      'Vanaz Metro'
+      { value: 'Civil Court Metro', label: t('stationCivilCourt') },
+      { value: 'Swargate Metro', label: t('stationSwargate') },
+      { value: 'Dadar Metro', label: t('stationDadar') },
+      { value: 'Andheri Metro', label: t('stationAndheri') },
+      { value: 'Vanaz Metro', label: t('stationVanaz') }
     ];
 
     let stepBody = '';
@@ -1254,8 +1335,8 @@
           ${stallOptions
             .map(
               (opt) => `
-            <button type="button" class="choice-btn ${state.profile.stall_type === opt ? 'selected' : ''}" data-ob-stall="${escapeHtml(opt)}">
-              ${escapeHtml(opt)}
+            <button type="button" class="choice-btn ${state.profile.stall_type === opt.value ? 'selected' : ''}" data-ob-stall="${escapeHtml(opt.value)}">
+              ${escapeHtml(opt.label)}
             </button>`
             )
             .join('')}
@@ -1280,9 +1361,9 @@
           ${stationOptions
             .map(
               (st) => `
-            <button type="button" class="choice-btn ${state.profile.station === st ? 'selected' : ''}" data-ob-station="${escapeHtml(st)}">
+            <button type="button" class="choice-btn ${state.profile.station === st.value ? 'selected' : ''}" data-ob-station="${escapeHtml(st.value)}">
               <span aria-hidden="true">${ICONS.train}</span>
-              <span>${escapeHtml(st)}</span>
+              <span>${escapeHtml(st.label)}</span>
             </button>`
             )
             .join('')}
@@ -1486,7 +1567,7 @@
                      <div class="log-item ${idx === 0 ? 'log-item-latest' : ''}">
                        <div class="log-item-main">
                          <span class="tag">${ICONS.spark}</span>
-                         <span>${escapeHtml(entry.text)}</span>
+                         <span>${escapeHtml(formatLogText(entry))}</span>
                        </div>
                        <span class="log-time">${escapeHtml(entry.time || '')}</span>
                      </div>`
@@ -1529,7 +1610,7 @@
                      <div class="log-item">
                        <div class="log-item-main">
                          <span class="tag">${ICONS.spark}</span>
-                         <span>${escapeHtml(entry.text)}</span>
+                         <span>${escapeHtml(formatLogText(entry))}</span>
                        </div>
                        <span class="log-time">${escapeHtml(entry.time || '')}</span>
                      </div>`
@@ -2096,12 +2177,23 @@
     [photoIn, camIn].forEach((input) => {
       if (!input) return;
       input.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) {
+        try {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showErrorBanner('cameraPermissionDenied', false, true);
+            return;
+          }
           state.photoFile = file;
           state.photoPreviewUrl = URL.createObjectURL(file);
+          clearBanner();
           render();
+        } catch (_) {
+          showErrorBanner('cameraPermissionDenied', false, true);
         }
+      });
+      input.addEventListener('error', () => {
+        showErrorBanner('cameraPermissionDenied', false, true);
       });
     });
 
