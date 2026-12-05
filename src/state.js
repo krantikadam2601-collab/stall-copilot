@@ -14,7 +14,7 @@ const ALLOWED_KEYS = new Set([
   'vendor_busy_window',
 ]);
 
-function createInitialState() {
+export function createInitialState() {
   return {
     catalog: [],
     stall_type: null,
@@ -26,89 +26,163 @@ function createInitialState() {
   };
 }
 
-function createDemoState() {
+export function createDemoState() {
   const now = new Date().toISOString();
+  const time_slots = [
+    {
+      slot_id: 'morning_office_rush',
+      label: 'Morning Office Rush',
+      start_time: '07:30',
+      end_time: '10:30',
+      rush_level: 'peak',
+      demand_estimate: {
+        level: 'peak',
+        estimated_total_orders_range: '45-65 orders (estimate)',
+        is_estimate: true,
+        basis: 'Estimated morning metro rush profile for tea_snacks stall.',
+      },
+      stock_recommendations: [
+        {
+          product_id: 'masala_chai',
+          product_name: 'Masala Chai',
+          recommended_quantity: 55,
+          unit: 'cups',
+          action: 'prep_high',
+          is_estimate: true,
+          reasoning: 'High morning commuter demand before office hours.',
+        },
+        {
+          product_id: 'kanda_poha',
+          product_name: 'Kanda Poha',
+          recommended_quantity: 35,
+          unit: 'plates',
+          action: 'prep_high',
+          is_estimate: true,
+          reasoning: 'Strong quick-breakfast preference near metro station.',
+        },
+        {
+          product_id: 'bun_maska',
+          product_name: 'Bun Maska',
+          recommended_quantity: 30,
+          unit: 'pieces',
+          action: 'maintain',
+          is_estimate: true,
+          reasoning: 'Pairs well with morning masala chai.',
+        },
+      ],
+      slot_reasoning: 'Morning commuter traffic peaks between 08:00 and 10:00 (estimate).',
+    },
+    {
+      slot_id: 'evening_return_peak',
+      label: 'Evening Return Peak',
+      start_time: '17:00',
+      end_time: '20:30',
+      rush_level: 'peak',
+      demand_estimate: {
+        level: 'peak',
+        estimated_total_orders_range: '55-80 orders (estimate)',
+        is_estimate: true,
+        basis: 'Estimated evening metro exit rush profile for tea_snacks stall.',
+      },
+      stock_recommendations: [
+        {
+          product_id: 'masala_chai',
+          product_name: 'Masala Chai',
+          recommended_quantity: 45,
+          unit: 'cups',
+          action: 'prep_high',
+          is_estimate: true,
+          reasoning: 'Steady evening tea demand from returning commuters.',
+        },
+        {
+          product_id: 'samosa',
+          product_name: 'Aloo Samosa',
+          recommended_quantity: 55,
+          unit: 'pieces',
+          action: 'prep_high',
+          is_estimate: true,
+          reasoning: 'Hot fried snacks peak during evening exit hours.',
+        },
+      ],
+      slot_reasoning: 'Evening return commuters create sustained demand (estimate).',
+    },
+  ];
+
   return {
     catalog: [
       {
-        id: 'item-1',
+        id: 'masala_chai',
         name: 'Masala Chai',
+        local_name: 'मसाला चहा',
         category: 'beverage',
-        unit: 'cup',
-        price_estimate: 15,
-        current_stock_estimate: 120,
+        unit: 'cups',
+        price_inr: 15,
+        unit_price_inr: 15,
+        est_stock: 120,
+        estimated_quantity: 120,
+        quantity_source: 'vendor_voice',
         is_estimate: true,
       },
       {
-        id: 'item-2',
+        id: 'aloo_samosa',
         name: 'Aloo Samosa',
-        category: 'snack',
-        unit: 'piece',
-        price_estimate: 20,
-        current_stock_estimate: 80,
+        local_name: 'आलू समोसा',
+        category: 'hot_snack',
+        unit: 'pieces',
+        price_inr: 20,
+        unit_price_inr: 20,
+        est_stock: 80,
+        estimated_quantity: 80,
+        quantity_source: 'visual_estimate',
         is_estimate: true,
       },
       {
-        id: 'item-3',
+        id: 'bun_maska',
         name: 'Bun Maska',
-        category: 'snack',
-        unit: 'piece',
-        price_estimate: 25,
-        current_stock_estimate: 40,
+        local_name: 'बन मस्का',
+        category: 'bakery',
+        unit: 'pieces',
+        price_inr: 25,
+        unit_price_inr: 25,
+        est_stock: 40,
+        estimated_quantity: 40,
+        quantity_source: 'visual_estimate',
         is_estimate: true,
       },
     ],
     stall_type: 'tea_snacks',
-    rush_source: 'fallback_rush_profile',
-    vendor_busy_window: {
-      primary_window: '17:30-20:30',
-      secondary_window: '08:00-10:30',
-      label: 'Evening Return Rush & Morning Office Rush',
-      is_estimate: true,
-    },
+    rush_source: 'profile',
+    vendor_busy_window: '17:00 - 20:30',
     plan: {
       stall_type: 'tea_snacks',
-      rush_source: 'fallback_rush_profile',
+      rush_source: 'profile',
       is_estimate: true,
-      estimate_disclaimer: 'All demand and stock quantities are estimates based on fallback metro rush profiles.',
-      time_blocks: [
-        {
-          window: '08:00-10:30',
-          label: 'Morning Office Rush',
-          rush_level: 'peak',
-          estimated_customers: 130,
+      estimation_disclaimer: 'All demand and stock quantities are planning estimates based on fallback metro rush profiles.',
+      time_slots,
+      slots: time_slots.map((s) => ({
+        time: `${s.start_time} - ${s.end_time}`,
+        label: s.label,
+        intensity: s.rush_level === 'peak' || s.rush_level === 'high' ? 'busy' : 'slow',
+        is_estimate: true,
+        stock: s.stock_recommendations.map((r) => ({
+          item: r.product_name,
+          qty: r.recommended_quantity,
+          unit: r.unit,
           is_estimate: true,
-          recommended_stock: [
-            { item: 'Masala Chai', recommended_qty_estimate: 75, unit: 'cup', is_estimate: true },
-            { item: 'Aloo Samosa', recommended_qty_estimate: 40, unit: 'piece', is_estimate: true },
-            { item: 'Bun Maska', recommended_qty_estimate: 25, unit: 'piece', is_estimate: true },
-          ],
-          prep_note: 'Keep fresh chai batch ready by 07:50 for morning metro commuters.',
-        },
-        {
-          window: '17:30-20:30',
-          label: 'Evening Return Rush',
-          rush_level: 'peak',
-          estimated_customers: 174,
-          is_estimate: true,
-          recommended_stock: [
-            { item: 'Masala Chai', recommended_qty_estimate: 95, unit: 'cup', is_estimate: true },
-            { item: 'Aloo Samosa', recommended_qty_estimate: 65, unit: 'piece', is_estimate: true },
-            { item: 'Bun Maska', recommended_qty_estimate: 20, unit: 'piece', is_estimate: true },
-          ],
-          prep_note: 'Fry samosas in staggered hot batches every 20 minutes during exit rush.',
-        },
-      ],
+        })),
+        action: s.slot_reasoning,
+      })),
     },
     offers: {
-      vendor_language: 'Hindi',
       is_estimate: true,
-      promotions: [
+      offers: [
         {
-          title: 'Metro Exit Chai + Samosa Combo',
-          target_window: '17:30-20:30',
-          copy: 'शाम की थकान मिटाएं! गरमागरम मसाला चाय + 2 समोसे सिर्फ ₹50 में — मेट्रो से उतरते ही तुरंत पाएं!',
-          discount_note: 'Estimated ₹5 bundle saving to speed up evening queue turnover',
+          slot: '17:00 - 20:30',
+          item: 'Masala Chai + Aloo Samosa',
+          text_mr: 'संध्याकाळचा मेट्रो स्पेशल! गरमागरम मसाला चहा + समोसा फक्त ₹३० मध्ये.',
+          text_hi: 'शाम का मेट्रो स्पेशल! गरमागरम मसाला चाय + समोसा सिर्फ ₹३० में।',
+          text_en: 'Evening Metro Special! Hot Masala Chai + Samosa for Rs 30.',
+          board_line: 'EVENING RUSH: CHAI + SAMOSA ₹30',
           is_estimate: true,
         },
       ],
@@ -124,19 +198,20 @@ function createDemoState() {
   };
 }
 
-const state = process.env.PRELOAD_DEMO_STATE === 'true'
-  ? createDemoState()
-  : createInitialState();
+export const state =
+  process.env.PRELOAD_DEMO_STATE === 'true'
+    ? createDemoState()
+    : createInitialState();
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 }
 
-function getState() {
+export function getState() {
   return clone(state);
 }
 
-function updateState(partial = {}) {
+export function updateState(partial = {}) {
   if (!partial || typeof partial !== 'object') {
     return getState();
   }
@@ -148,7 +223,7 @@ function updateState(partial = {}) {
   return getState();
 }
 
-function resetState({ demo = false } = {}) {
+export function resetState({ demo = false } = {}) {
   const next = demo ? createDemoState() : createInitialState();
   for (const key of ALLOWED_KEYS) {
     state[key] = next[key];
@@ -156,7 +231,7 @@ function resetState({ demo = false } = {}) {
   return getState();
 }
 
-function appendStepLog(step, summary, details = {}) {
+export function appendStepLog(step, summary, details = {}) {
   const entry = {
     step: String(step || 'unknown_step'),
     timestamp: new Date().toISOString(),
@@ -172,13 +247,3 @@ function appendStepLog(step, summary, details = {}) {
   }
   return clone(entry);
 }
-
-module.exports = {
-  state,
-  getState,
-  updateState,
-  resetState,
-  appendStepLog,
-  createInitialState,
-  createDemoState,
-};

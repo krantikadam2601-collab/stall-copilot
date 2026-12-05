@@ -1,20 +1,24 @@
 try {
-  require('dotenv').config();
-} catch (_) {
+  await import('dotenv/config');
+} catch {
   // dotenv is optional when environment variables are injected by the runtime (e.g. Cloud Run).
 }
 
-const path = require('path');
-const express = require('express');
-const multer = require('multer');
-const { getState, resetState } = require('./src/state');
-const {
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import multer from 'multer';
+import { getState, resetState } from './src/state.js';
+import {
   AppError,
   save_catalog,
   generate_stock_plan,
   create_offer,
   update_plan,
-} = require('./src/tools');
+} from './src/tools.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -43,6 +47,7 @@ const ALLOWED_AUDIO_MIMES = new Set([
   'audio/aac',
   'audio/ogg',
   'audio/opus',
+  'audio/flac',
 ]);
 
 const upload = multer({
@@ -52,14 +57,20 @@ const upload = multer({
     files: 4,
   },
   fileFilter: (req, file, cb) => {
-    const mime = String(file.mimetype || '').toLowerCase();
+    const rawMime = String(file.mimetype || '').split(';')[0].trim().toLowerCase();
     const isImageField = file.fieldname === 'photo' || file.fieldname === 'image';
     const isAudioField = file.fieldname === 'audio' || file.fieldname === 'voice';
 
-    if (isImageField && (ALLOWED_IMAGE_MIMES.has(mime) || mime === 'application/octet-stream')) {
+    if (isImageField && (ALLOWED_IMAGE_MIMES.has(rawMime) || rawMime === 'application/octet-stream')) {
       return cb(null, true);
     }
-    if (isAudioField && (ALLOWED_AUDIO_MIMES.has(mime) || mime.startsWith('audio/') || mime === 'application/octet-stream')) {
+    if (
+      isAudioField &&
+      (ALLOWED_AUDIO_MIMES.has(rawMime) ||
+        rawMime.startsWith('audio/') ||
+        rawMime === 'video/webm' ||
+        rawMime === 'application/octet-stream')
+    ) {
       return cb(null, true);
     }
     return cb(
@@ -116,7 +127,7 @@ function parseMaybeJson(value, fieldName) {
   if (typeof value === 'string') {
     try {
       return JSON.parse(value);
-    } catch (err) {
+    } catch {
       throw new AppError(400, 'INVALID_JSON', `Field "${fieldName}" must be valid JSON.`);
     }
   }
@@ -127,11 +138,11 @@ function decodeBase64DataUrl(input, fallbackMime) {
   if (!input || typeof input !== 'string') {
     return null;
   }
-  const dataUrlMatch = input.match(/^data:([^;]+);base64,(.+)$/i);
+  const dataUrlMatch = input.match(/^data:([^;]+(?:;[^;,]+)*);base64,(.+)$/i);
   if (dataUrlMatch) {
     return {
       buffer: Buffer.from(dataUrlMatch[2], 'base64'),
-      mimeType: dataUrlMatch[1],
+      mimeType: dataUrlMatch[1].split(';')[0].trim(),
     };
   }
   return {
@@ -140,28 +151,38 @@ function decodeBase64DataUrl(input, fallbackMime) {
   };
 }
 
-function checkGeminiReady() {
+function normalizeAudioMime(mimetype) {
+  const clean = String(mimetype || '').split(';')[0].trim().toLowerCase();
+  if (!clean || clean === 'video/webm' || clean === 'application/octet-stream') {
+    return 'audio/webm';
+  }
+  return clean;
+}
+
+async function checkGeminiReady() {
   try {
-    const mod = require('./src/gemini');
+    const mod = await import('./src/gemini.js');
     return Boolean(
       mod &&
-      typeof mod.extractCatalog === 'function' &&
-      typeof mod.generateStockPlan === 'function' &&
-      typeof mod.generateOffers === 'function' &&
-      typeof mod.updatePlan === 'function'
+        typeof mod.analyzeCatalog === 'function' &&
+        typeof mod.generateStockPlan === 'function' &&
+        typeof mod.generatePromotionalOffers === 'function' &&
+        typeof mod.updatePlanFromFeedback === 'function'
     );
-  } catch (_) {
+  } catch {
     return false;
   }
 }
 
-app.get('/health', (req, res) => {
+app.get('/health', async (req, res) => {
   const current = getState();
+  const geminiReady = await checkGeminiReady();
   res.json({
+    ok: true,
     success: true,
     status: 'ok',
     uptime_seconds: Math.round(process.uptime()),
-    gemini_ready: checkGeminiReady(),
+    gemini_ready: geminiReady,
     state_summary: {
       catalog_items: Array.isArray(current.catalog) ? current.catalog.length : 0,
       stall_type: current.stall_type,
@@ -175,6 +196,7 @@ app.get('/health', (req, res) => {
 
 app.get('/state', (req, res) => {
   res.json({
+    ok: true,
     success: true,
     state: getState(),
   });
@@ -184,6 +206,7 @@ app.post('/reset', (req, res) => {
   const demo = req.query.demo === 'true' || Boolean(req.body && req.body.demo === true);
   const next = resetState({ demo });
   res.json({
+    ok: true,
     success: true,
     demo_loaded: demo,
     state: next,
@@ -204,22 +227,26 @@ app.post('/catalog', uploadMedia, async (req, res, next) => {
     const base64Photo = !photoFile ? decodeBase64DataUrl(body.photo_base64, 'image/jpeg') : null;
     const base64Audio = !audioFile ? decodeBase64DataUrl(body.audio_base64, 'audio/webm') : null;
 
-    const voiceText = body.voice_text ?? body.transcript ?? body.voice_input ?? '';
-    const providedCatalog = parseMaybeJson(body.catalog, 'catalog');
+    const voiceText = body.transcript ?? body.voice_text ?? body.voice_input ?? '';
+    const providedCatalog = parseMaybeJson(body.catalog || body.items, 'catalog');
 
     const result = await save_catalog({
-      photoBuffer: photoFile ? photoFile.buffer : (base64Photo ? base64Photo.buffer : null),
-      photoMimeType: photoFile ? photoFile.mimetype : (base64Photo ? base64Photo.mimeType : null),
-      audioBuffer: audioFile ? audioFile.buffer : (base64Audio ? base64Audio.buffer : null),
-      audioMimeType: audioFile ? audioFile.mimetype : (base64Audio ? base64Audio.mimeType : null),
+      photoBuffer: photoFile ? photoFile.buffer : base64Photo ? base64Photo.buffer : null,
+      photoMimeType: photoFile ? photoFile.mimetype : base64Photo ? base64Photo.mimeType : null,
+      audioBuffer: audioFile ? audioFile.buffer : base64Audio ? base64Audio.buffer : null,
+      audioMimeType: audioFile
+        ? normalizeAudioMime(audioFile.mimetype)
+        : base64Audio
+          ? normalizeAudioMime(base64Audio.mimeType)
+          : null,
       voiceText,
       catalog: providedCatalog,
       stallType: body.stall_type || null,
-      vendorLanguage: body.vendor_language || 'English',
-      stationName: body.station_name || null,
+      vendorLanguage: body.language || body.vendor_language || 'mr',
     });
 
     res.json({
+      ok: true,
       success: true,
       ...result,
     });
@@ -230,13 +257,13 @@ app.post('/catalog', uploadMedia, async (req, res, next) => {
 
 /**
  * POST /plan
- * Receives product catalogue, stall type, and optional rush profile,
+ * Receives product catalogue, stall type, and optional rush profile / vendor_busy_window,
  * and returns time-based demand and stock plan (estimates labelled as estimates).
  */
 app.post('/plan', async (req, res, next) => {
   try {
     const body = req.body || {};
-    const catalog = parseMaybeJson(body.catalog, 'catalog');
+    const catalog = parseMaybeJson(body.catalog || body.items, 'catalog');
     const rushProfile = parseMaybeJson(body.rush_profile, 'rush_profile');
 
     const result = await generate_stock_plan({
@@ -244,9 +271,12 @@ app.post('/plan', async (req, res, next) => {
       stallType: body.stall_type || null,
       rushProfile,
       stationName: body.station_name || null,
+      vendorBusyWindow: body.vendor_busy_window || null,
+      language: body.language || 'mr',
     });
 
     res.json({
+      ok: true,
       success: true,
       ...result,
     });
@@ -257,23 +287,29 @@ app.post('/plan', async (req, res, next) => {
 
 /**
  * POST /offers
- * Receives generated plan and vendor language,
+ * Receives generated plan (either wrapped in { plan } or directly as plan JSON) and vendor language,
  * and returns localized promotional offers and copy.
  */
 app.post('/offers', async (req, res, next) => {
   try {
     const body = req.body || {};
-    const plan = parseMaybeJson(body.plan, 'plan');
-    const catalog = parseMaybeJson(body.catalog, 'catalog');
+    const explicitPlan = parseMaybeJson(body.plan, 'plan');
+    const directPlan =
+      !explicitPlan && (Array.isArray(body.slots) || Array.isArray(body.time_slots))
+        ? body
+        : null;
+    const plan = explicitPlan || directPlan;
+    const catalog = parseMaybeJson(body.catalog || body.items, 'catalog');
 
     const result = await create_offer({
       plan,
-      vendorLanguage: body.vendor_language || body.language || 'English',
+      vendorLanguage: body.vendor_language || body.language || 'bilingual',
       catalog,
       stallType: body.stall_type || null,
     });
 
     res.json({
+      ok: true,
       success: true,
       ...result,
     });
@@ -284,8 +320,8 @@ app.post('/offers', async (req, res, next) => {
 
 /**
  * POST /update
- * Receives day-end voice feedback (audio or text) and existing plan,
- * and returns the updated stock plan.
+ * Receives day-end voice feedback (audio or text) and optional existing plan,
+ * and returns the updated stock plan + plan_changes summary.
  */
 app.post('/update', uploadMedia, async (req, res, next) => {
   try {
@@ -293,18 +329,24 @@ app.post('/update', uploadMedia, async (req, res, next) => {
     const body = req.body || {};
     const base64Audio = !audioFile ? decodeBase64DataUrl(body.audio_base64, 'audio/webm') : null;
 
-    const feedbackText = body.feedback_text ?? body.transcript ?? body.voice_input ?? body.feedback ?? '';
+    const feedbackText =
+      body.text ?? body.feedback_text ?? body.transcript ?? body.voice_input ?? body.feedback ?? '';
     const plan = parseMaybeJson(body.plan, 'plan');
 
     const result = await update_plan({
-      audioBuffer: audioFile ? audioFile.buffer : (base64Audio ? base64Audio.buffer : null),
-      audioMimeType: audioFile ? audioFile.mimetype : (base64Audio ? base64Audio.mimeType : null),
+      audioBuffer: audioFile ? audioFile.buffer : base64Audio ? base64Audio.buffer : null,
+      audioMimeType: audioFile
+        ? normalizeAudioMime(audioFile.mimetype)
+        : base64Audio
+          ? normalizeAudioMime(base64Audio.mimeType)
+          : null,
       feedbackText,
       plan,
-      vendorLanguage: body.vendor_language || 'English',
+      vendorLanguage: body.vendor_language || body.language || 'auto',
     });
 
     res.json({
+      ok: true,
       success: true,
       ...result,
     });
@@ -316,10 +358,12 @@ app.post('/update', uploadMedia, async (req, res, next) => {
 // Structured JSON error handler
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    const message = err.code === 'LIMIT_FILE_SIZE'
-      ? `Uploaded file exceeds maximum allowed size of ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`
-      : err.message;
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? `Uploaded file exceeds maximum allowed size of ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`
+        : err.message;
     return res.status(400).json({
+      ok: false,
       success: false,
       error: {
         code: `UPLOAD_${err.code || 'ERROR'}`,
@@ -331,6 +375,7 @@ app.use((err, req, res, next) => {
 
   if (err && err.type === 'entity.parse.failed') {
     return res.status(400).json({
+      ok: false,
       success: false,
       error: {
         code: 'INVALID_JSON',
@@ -342,6 +387,7 @@ app.use((err, req, res, next) => {
 
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
+      ok: false,
       success: false,
       error: {
         code: err.code,
@@ -353,19 +399,23 @@ app.use((err, req, res, next) => {
 
   console.error('[server] Unhandled error:', err);
   return res.status(500).json({
+    ok: false,
     success: false,
     error: {
       code: 'INTERNAL_ERROR',
-      message: err && err.message ? err.message : 'An unexpected server error occurred.',
+      message: err?.message || 'An unexpected server error occurred.',
       details: null,
     },
   });
 });
 
-if (require.main === module) {
+const isMainModule =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
+
+if (isMainModule) {
   app.listen(PORT, HOST, () => {
     console.log(`Stall Copilot backend listening on http://${HOST}:${PORT}`);
   });
 }
 
-module.exports = app;
+export default app;
