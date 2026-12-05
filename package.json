@@ -2,15 +2,10 @@
   "name": "stall-copilot",
   "version": "1.0.0",
   "private": true,
-  "description": "Footfall-Synced Stall Copilot — voice-first stall planning with Gemini",
-  "type": "module",
+  "description": "Footfall-Synced Stall Copilot",
   "main": "server.js",
-  "scripts": {
-    "start": "node start.cjs"
-  },
-  "engines": {
-    "node": ">=20"
-  },
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.12" },
   "dependencies": {
     "@google/genai": "^1.34.0",
     "dotenv": "^16.6.1",
