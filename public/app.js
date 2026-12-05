@@ -189,6 +189,8 @@
       btnPrevStep: 'मागे',
       btnFinishOnboard: 'पूर्ण झाले',
       btnEditProfile: 'स्टॉल सेटिंग बदला',
+      btnRevisitOnboard: 'स्टॉल माहिती बदला',
+      guestVendorName: 'पाहुणे विक्रेता',
       loadingDefault: 'तुमचा स्टॉल प्लॅन तयार होत आहे...',
       loadingDemo: 'डेमो डेटा लोड होत आहे...',
       loadingCatalog: 'फोटो आणि आवाज तपासत आहे...',
@@ -327,6 +329,8 @@
       btnPrevStep: 'पीछे',
       btnFinishOnboard: 'पूरा करें',
       btnEditProfile: 'स्टॉल सेटिंग बदलें',
+      btnRevisitOnboard: 'स्टॉल जानकारी बदलें',
+      guestVendorName: 'मेहमान विक्रेता',
       loadingDefault: 'आपका स्टॉल प्लान तैयार हो रहा है...',
       loadingDemo: 'डेमो डेटा लोड हो रहा है...',
       loadingCatalog: 'फ़ोटो और आवाज़ की जाँच हो रही है...',
@@ -465,6 +469,8 @@
       btnPrevStep: 'Back',
       btnFinishOnboard: 'Finish Setup',
       btnEditProfile: 'Profile / Login',
+      btnRevisitOnboard: 'Change Stall Info',
+      guestVendorName: 'Guest Vendor',
       loadingDefault: 'Preparing your stall plan...',
       loadingDemo: 'Loading demo stall data...',
       loadingCatalog: 'Reading stall photo and voice note...',
@@ -1295,6 +1301,10 @@
               <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
               <span>${escapeHtml(t('btnEditProfile'))}</span>
             </a>
+            <a href="#onboarding" class="btn btn-outline" id="btn-dash-onboard">
+              <span class="btn-icon" aria-hidden="true">${ICONS.edit}</span>
+              <span>${escapeHtml(t('btnRevisitOnboard'))}</span>
+            </a>
           </div>
         </div>
 
@@ -1830,11 +1840,11 @@
     if (heroDemoBtn) {
       heroDemoBtn.addEventListener('click', async () => {
         await activateDemoMode();
-        navigate('dashboard');
+        navigate('today');
       });
     }
 
-    // Login events
+    // Login events (onboarding runs first time only)
     const loginForm = document.getElementById('form-demo-login');
     if (loginForm) {
       loginForm.addEventListener('submit', (e) => {
@@ -1844,18 +1854,33 @@
         if (!name || !phone) return;
         state.vendor = { name, phone, guest: false };
         saveStoredJson(STORAGE_KEYS.vendor, state.vendor);
-        state.onboardingStep = 1;
-        navigate('onboarding');
+        if (state.profile && state.profile.completed) {
+          navigate('today');
+        } else {
+          state.onboardingStep = 1;
+          navigate('onboarding');
+        }
       });
     }
 
     const guestBtn = document.getElementById('btn-guest-login');
     if (guestBtn) {
       guestBtn.addEventListener('click', () => {
-        state.vendor = { name: 'Guest Vendor', phone: '', guest: true };
+        state.vendor = { name: t('guestVendorName'), phone: '', guest: true };
         saveStoredJson(STORAGE_KEYS.vendor, state.vendor);
+        if (state.profile && state.profile.completed) {
+          navigate('today');
+        } else {
+          state.onboardingStep = 1;
+          navigate('onboarding');
+        }
+      });
+    }
+
+    const dashOnboardBtn = document.getElementById('btn-dash-onboard');
+    if (dashOnboardBtn) {
+      dashOnboardBtn.addEventListener('click', () => {
         state.onboardingStep = 1;
-        navigate('onboarding');
       });
     }
 
@@ -1922,7 +1947,7 @@
         appendActivityLog(
           `Set up stall profile: ${state.profile.stall_type || 'Street Stall'} (${state.profile.station || 'Metro Gate'}).`
         );
-        navigate('dashboard');
+        navigate('today');
       });
     }
 
