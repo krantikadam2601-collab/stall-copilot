@@ -546,10 +546,10 @@ export async function generatePlan(input = {}, options = {}) {
     rushProfile,
     currentStock: input.currentStock ?? null,
     constraints: input.constraints ?? null,
-    language: input.language || 'en'
+    language: input.language || input.vendor_language || input.vendorLanguage || 'en'
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -558,6 +558,42 @@ export async function generatePlan(input = {}, options = {}) {
     },
     options
   );
+
+  const time_blocks = validated.time_slots.map((slot) => {
+    const windowStr =
+      slot.start_time && slot.end_time
+        ? `${slot.start_time}-${slot.end_time}`
+        : slot.label || slot.slot_id;
+    const rushLevel = slot.rush_level === 'moderate' ? 'medium' : slot.rush_level;
+    const multiplierMap = { low: 0.65, medium: 1.0, high: 1.4, peak: 1.85 };
+    const customersMap = { low: 14, medium: 24, high: 38, peak: 52 };
+
+    return {
+      window: windowStr,
+      label: slot.label,
+      rush_level: rushLevel,
+      estimated_customers: customersMap[rushLevel] ?? 24,
+      demand_multiplier: multiplierMap[rushLevel] ?? 1.0,
+      is_estimate: true,
+      recommended_stock: slot.stock_recommendations.map((rec) => ({
+        item_id: rec.product_id,
+        item: rec.product_name,
+        unit: rec.unit,
+        recommended_qty_estimate: rec.recommended_quantity,
+        action: rec.action,
+        is_estimate: rec.is_estimate,
+        reasoning: rec.reasoning
+      })),
+      prep_note: slot.slot_reasoning
+    };
+  });
+
+  return {
+    ...validated,
+    time_blocks,
+    estimate_disclaimer: validated.estimation_disclaimer,
+    is_estimate: true
+  };
 }
 
 /**
@@ -572,6 +608,7 @@ export async function generateOffers(input = {}, options = {}) {
   const hasSlots =
     plan &&
     ((Array.isArray(plan.time_slots) && plan.time_slots.length > 0) ||
+      (Array.isArray(plan.time_blocks) && plan.time_blocks.length > 0) ||
       (Array.isArray(plan.slots) && plan.slots.length > 0));
 
   if (!hasSlots) {
@@ -581,14 +618,17 @@ export async function generateOffers(input = {}, options = {}) {
     });
   }
 
+  const preferredLanguage =
+    input.preferredLanguage || input.vendor_language || input.language || 'bilingual';
+
   const { systemInstruction, userPrompt } = buildOffersPrompt({
     plan,
     catalog: input.catalog ?? null,
     stallType: input.stallType || input.stall_type || plan.stall_type || '',
-    preferredLanguage: input.preferredLanguage || input.vendor_language || input.language || 'bilingual'
+    preferredLanguage
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -597,6 +637,116 @@ export async function generateOffers(input = {}, options = {}) {
     },
     options
   );
+
+  const promotions = validated.offers.map((offer) => {
+    const lang = String(preferredLanguage || '').toLowerCase();
+    const localizedCopy =
+      lang.startsWith('mr') || lang === 'marathi'
+        ? offer.copy_marathi || offer.copy_english
+        : lang.startsWith('hi') || lang === 'hindi'
+          ? offer.copy_hindi || offer.copy_english
+          : offer.copy_english || offer.copy_marathi || offer.copy_hindi;
+
+    return {
+      offer_id: offer.offer_id,
+      title: offer.title,
+      target_window: offer.slot_label || offer.slot_id,
+      offer_type: offer.offer_type,
+      mechanic: offer.mechanic,
+      copy: localizedCopy,
+      copy_marathi: offer.copy_marathi,
+      copy_hindi: offer.copy_hindi,
+      copy_english: offer.copy_english,
+      expected_uplift_estimate: offer.goal || 'Estimated commuter conversion lift',
+      is_estimate: true,
+      reasoning: offer.reasoning
+    };
+  });
+
+  return {
+    ...validated,
+    promotions,
+    vendor_language: preferredLanguage,
+    stall_type: input.stallType || input.stall_type || plan.stall_type || 'general',
+    is_estimate: true
+  };
+}
+
+function applySuggestedChangesToPlan(currentPlan, suggestedChanges) {
+  const cloned = JSON.parse(JSON.stringify(currentPlan));
+  if (!Array.isArray(suggestedChanges) || suggestedChanges.length === 0) {
+    return cloned;
+  }
+
+  const normalizeName = (s) => String(s || '').trim().toLowerCase();
+
+  if (Array.isArray(cloned.time_blocks)) {
+    cloned.time_blocks = cloned.time_blocks.map((block) => {
+      const toSlug = (val) => normalizeName(val).replace(/[^a-z0-9]+/g, '_');
+      const blockKeys = [
+        toSlug(block.slot_id),
+        toSlug(block.label),
+        toSlug(block.window)
+      ].filter(Boolean);
+
+      const nextStock = Array.isArray(block.recommended_stock)
+        ? block.recommended_stock.map((entry) => {
+            const match = suggestedChanges.find((c) => {
+              const nameMatch = normalizeName(c.product_name) === normalizeName(entry.item);
+              const targetSlot = toSlug(c.slot_id);
+              const slotMatch =
+                !targetSlot ||
+                targetSlot === 'all_slots' ||
+                blockKeys.some((k) => k.includes(targetSlot) || targetSlot.includes(k));
+              return nameMatch && slotMatch;
+            });
+            if (!match) return entry;
+            const updatedQty =
+              typeof match.suggested_quantity === 'number'
+                ? match.suggested_quantity
+                : typeof match.delta === 'number'
+                  ? Math.max(0, Number(entry.recommended_qty_estimate || 0) + match.delta)
+                  : entry.recommended_qty_estimate;
+            return {
+              ...entry,
+              recommended_qty_estimate: updatedQty,
+              is_estimate: true,
+              reasoning: match.reason || entry.reasoning
+            };
+          })
+        : [];
+      return { ...block, recommended_stock: nextStock, is_estimate: true };
+    });
+  }
+
+  if (Array.isArray(cloned.time_slots)) {
+    cloned.time_slots = cloned.time_slots.map((slot) => {
+      const nextRecs = Array.isArray(slot.stock_recommendations)
+        ? slot.stock_recommendations.map((rec) => {
+            const match = suggestedChanges.find(
+              (c) =>
+                normalizeName(c.product_name) === normalizeName(rec.product_name) &&
+                (!c.slot_id || c.slot_id === 'all_slots' || c.slot_id === slot.slot_id)
+            );
+            if (!match) return rec;
+            const updatedQty =
+              typeof match.suggested_quantity === 'number'
+                ? match.suggested_quantity
+                : typeof match.delta === 'number'
+                  ? Math.max(0, Number(rec.recommended_quantity || 0) + match.delta)
+                  : rec.recommended_quantity;
+            return {
+              ...rec,
+              recommended_quantity: updatedQty,
+              reasoning: match.reason || rec.reasoning
+            };
+          })
+        : [];
+      return { ...slot, stock_recommendations: nextRecs };
+    });
+  }
+
+  return cloned;
 }
 
 /**
@@ -611,6 +761,7 @@ export async function generateUpdate(input = {}, options = {}) {
   const hasSlots =
     currentPlan &&
     ((Array.isArray(currentPlan.time_slots) && currentPlan.time_slots.length > 0) ||
+      (Array.isArray(currentPlan.time_blocks) && currentPlan.time_blocks.length > 0) ||
       (Array.isArray(currentPlan.slots) && currentPlan.slots.length > 0));
 
   if (!hasSlots) {
@@ -642,7 +793,7 @@ export async function generateUpdate(input = {}, options = {}) {
     language: input.language || input.vendorLanguage || 'auto'
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -652,6 +803,15 @@ export async function generateUpdate(input = {}, options = {}) {
     },
     options
   );
+
+  const updatedPlan = applySuggestedChangesToPlan(currentPlan, validated.suggested_changes);
+
+  return {
+    ...validated,
+    plan: updatedPlan,
+    changes_summary: validated.updated_plan_summary,
+    is_estimate: true
+  };
 }
 
 // Aliases matching Developer B's `server.js` and `src/tools.js`
