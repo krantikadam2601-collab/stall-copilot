@@ -130,10 +130,36 @@
       appTagline: 'मेट्रो गर्दीनुसार स्टॉल मदत',
       demoBadge: 'डेमो डेटा',
       demoModeBtn: 'डेमो मोड',
+      navDashboard: 'मुख्य पान',
       navSetup: 'सेटअप',
       navPlan: 'प्लॅन',
       navOffers: 'ऑफर्स',
       navEvening: 'संध्याकाळ',
+      navLog: 'AI नोंदी',
+      dashWelcomeTitle: 'नमस्कार! आजचा स्टॉल प्लॅन तयार करूया',
+      dashWelcomeSub: 'मेट्रोच्या गर्दीनुसार तुमचा चहा-नाश्त्याचा साठा आणि ऑफर्स नियोजित करा.',
+      dashStallInfo: 'स्टॉल माहिती',
+      dashStallTypeLabel: 'स्टॉल प्रकार',
+      dashStationLabel: 'जवळचे मेट्रो स्टेशन',
+      dashItemsCountLabel: 'नोंदवलेल्या वस्तू',
+      dashTodayStatus: 'आजची स्थिती',
+      dashStepCatalog: 'वस्तू यादी',
+      dashStepPlan: 'स्टॉक प्लॅन',
+      dashStepOffers: 'ऑफर्स',
+      dashStepEvening: 'संध्याकाळ अपडेट',
+      dashStatusDone: 'तयार',
+      dashStatusPending: 'बाकी',
+      dashQuickActions: 'मुख्य कामे',
+      dashActionSetupSub: 'फोटो व आवाज जोडा',
+      dashActionPlanSub: 'वेळेनुसार स्टॉक पहा',
+      dashActionOffersSub: 'मराठी/हिंदी ऑफर कॉपी करा',
+      dashActionEveningSub: 'आजची विक्री सांगा',
+      logTitle: 'AI कार्य नोंदी (Activity Log)',
+      logSubtitle: 'तुमच्या स्टॉल कोपायलटने केलेली सर्व कामे येथे दिसतात.',
+      logEmpty: 'अद्याप कोणतीही AI नोंद नाही. सेटअप सुरू करा किंवा डेमो मोड दाबा.',
+      logClearBtn: 'नोंदी साफ करा',
+      defaultStation: 'पुणे मेट्रो स्टेशन (नमुना)',
+      defaultStallType: 'चहा आणि नाश्ता स्टॉल',
       loadingDefault: 'तुमचा स्टॉल प्लॅन तयार होत आहे...',
       loadingDemo: 'डेमो डेटा लोड होत आहे...',
       loadingCatalog: 'फोटो आणि आवाज तपासत आहे...',
@@ -213,10 +239,36 @@
       appTagline: 'मेट्रो भीड़ अनुसार स्टॉल मदद',
       demoBadge: 'डेमो डेटा',
       demoModeBtn: 'डेमो मोड',
+      navDashboard: 'होम',
       navSetup: 'सेटअप',
       navPlan: 'प्लान',
       navOffers: 'ऑफ़र',
       navEvening: 'शाम अपडेट',
+      navLog: 'AI लॉग',
+      dashWelcomeTitle: 'नमस्ते! आज का स्टॉल प्लान तैयार करें',
+      dashWelcomeSub: 'मेट्रो की भीड़ के हिसाब से अपना स्टॉक और ऑफ़र तय करें।',
+      dashStallInfo: 'स्टॉल की जानकारी',
+      dashStallTypeLabel: 'स्टॉल का प्रकार',
+      dashStationLabel: 'नज़दीकी मेट्रो स्टेशन',
+      dashItemsCountLabel: 'कुल सामान',
+      dashTodayStatus: 'आज की योजना स्थिति',
+      dashStepCatalog: 'सामान सूची',
+      dashStepPlan: 'स्टॉक प्लान',
+      dashStepOffers: 'ऑफ़र',
+      dashStepEvening: 'शाम अपडेट',
+      dashStatusDone: 'तैयार',
+      dashStatusPending: 'बाकी',
+      dashQuickActions: 'मुख्य काम',
+      dashActionSetupSub: 'फ़ोटो और आवाज़ जोड़ें',
+      dashActionPlanSub: 'समय अनुसार स्टॉक देखें',
+      dashActionOffersSub: 'मराठी/हिंदी ऑफ़र कॉपी करें',
+      dashActionEveningSub: 'आज की बिक्री बताएं',
+      logTitle: 'AI कार्य लॉग (Activity Log)',
+      logSubtitle: 'आपके स्टॉल कोपायलट द्वारा किए गए सभी काम यहाँ दिखते हैं।',
+      logEmpty: 'अभी कोई AI गतिविधि नहीं है। सेटअप शुरू करें या डेमो मोड दबाएं।',
+      logClearBtn: 'लॉग साफ़ करें',
+      defaultStation: 'नज़दीकी मेट्रो स्टेशन',
+      defaultStallType: 'चाय और नाश्ता स्टॉल',
       loadingDefault: 'आपका स्टॉल प्लान तैयार हो रहा है...',
       loadingDemo: 'डेमो डेटा लोड हो रहा है...',
       loadingCatalog: 'फ़ोटो और आवाज़ की जाँच हो रही है...',
@@ -296,10 +348,36 @@
       appTagline: 'Metro Footfall AI Helper',
       demoBadge: 'Demo data',
       demoModeBtn: 'Demo mode',
+      navDashboard: 'Home',
       navSetup: 'Setup',
       navPlan: 'Plan',
       navOffers: 'Offers',
       navEvening: 'Evening',
+      navLog: 'AI Log',
+      dashWelcomeTitle: 'Welcome! Ready to plan your stall day',
+      dashWelcomeSub: 'Keep stock and offers synced with nearby metro footfall.',
+      dashStallInfo: 'Stall Information',
+      dashStallTypeLabel: 'Stall Type',
+      dashStationLabel: 'Nearest Metro Station',
+      dashItemsCountLabel: 'Products Ready',
+      dashTodayStatus: "Today's Planning Status",
+      dashStepCatalog: 'Catalogue',
+      dashStepPlan: 'Stock Plan',
+      dashStepOffers: 'Offers',
+      dashStepEvening: 'Evening Update',
+      dashStatusDone: 'Ready',
+      dashStatusPending: 'Pending',
+      dashQuickActions: 'Main Actions',
+      dashActionSetupSub: 'Upload photo & speak menu',
+      dashActionPlanSub: 'Check busy & slow windows',
+      dashActionOffersSub: 'Copy Marathi/Hindi promos',
+      dashActionEveningSub: 'Record day-end feedback',
+      logTitle: 'Agent Activity Log',
+      logSubtitle: 'Everything your AI copilot has done for your stall today.',
+      logEmpty: 'No AI actions recorded yet. Start in Setup or tap Demo mode.',
+      logClearBtn: 'Clear Log',
+      defaultStation: 'Metro Gate Stall',
+      defaultStallType: 'Chai & Snacks Stall',
       loadingDefault: 'Preparing your stall plan...',
       loadingDemo: 'Loading demo stall data...',
       loadingCatalog: 'Reading stall photo and voice note...',
@@ -395,7 +473,9 @@
     play: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 5.5 18.5 12 7 18.5V5.5Z" fill="currentColor"/></svg>`,
     train: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M9 17l-2 3M15 17l2 3"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>`,
     edit: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5.5 18.5 8.5 8 19H5v-3L15.5 5.5Z"/></svg>`,
-    check: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`
+    check: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`,
+    home: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>`,
+    log: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>`
   };
 
   /* ------------------------------------------------------------------------
@@ -533,14 +613,26 @@
     if (cupSlot) cupSlot.innerHTML = ICONS.chai;
 
     const navMap = {
+      dashboard: ICONS.home,
       setup: ICONS.camera,
       plan: ICONS.plan,
       offers: ICONS.offers,
-      evening: ICONS.evening
+      evening: ICONS.evening,
+      log: ICONS.log
     };
     document.querySelectorAll('[data-nav-icon]').forEach((el) => {
       const key = el.getAttribute('data-nav-icon');
       if (navMap[key]) el.innerHTML = navMap[key];
+    });
+  }
+
+  function appendActivityLog(text) {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    state.activityLog.unshift({
+      id: Date.now() + Math.random(),
+      text,
+      time: timeStr
     });
   }
 
@@ -668,6 +760,7 @@
       if (!state.photoPreviewUrl) {
         state.photoPreviewUrl = './demo/sample-stall.svg';
       }
+      appendActivityLog(`Detected ${base.items.length} products.`);
       render();
       showToast(t('catalogReadyToast'));
     } finally {
@@ -688,6 +781,7 @@
       }
       state.plan = plan;
       state.isDemoMode = true;
+      appendActivityLog(`Created a stock plan for ${plan.slots.length} time slots.`);
       navigate('plan');
       showToast(t('planReadyToast'));
     } finally {
@@ -701,6 +795,7 @@
       await delay(900);
       state.offers = clone(DEMO_DATA.offers);
       state.isDemoMode = true;
+      appendActivityLog(`Generated ${state.offers.offers.length} promotional offers.`);
       navigate('offers');
       showToast(t('offersReadyToast'));
     } finally {
@@ -733,6 +828,7 @@
         });
       }
       state.isDemoMode = true;
+      appendActivityLog('Updated tomorrow plan from evening feedback.');
       render();
       showToast(t('eveningUpdatedToast'));
     } finally {
@@ -743,6 +839,140 @@
   /* ------------------------------------------------------------------------
      8. VIEW RENDERERS (Setup, Plan, Offers, Evening)
      ------------------------------------------------------------------------ */
+  function renderDashboardView() {
+    const itemCount = state.catalog?.items?.length || 0;
+    const hasCatalog = itemCount > 0;
+    const hasPlan = Boolean(state.plan?.slots?.length);
+    const hasOffers = Boolean(state.offers?.offers?.length);
+    const hasEvening = Boolean(state.eveningUpdate);
+    const stallType = state.catalog?.stall_type || t('defaultStallType');
+
+    return `
+      <section aria-labelledby="dash-heading">
+        <div class="hand-card welcome-banner">
+          <div>
+            <h1 class="page-title" id="dash-heading">${escapeHtml(t('dashWelcomeTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('dashWelcomeSub'))}</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-dash-demo">
+            <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
+            <span>${escapeHtml(t('demoModeBtn'))}</span>
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <div class="hand-card">
+            <h2>${escapeHtml(t('dashStallInfo'))}</h2>
+            <div class="product-meta">
+              <span class="tag">${escapeHtml(t('dashStallTypeLabel'))}: ${escapeHtml(stallType)}</span>
+              <span class="tag">${escapeHtml(t('dashStationLabel'))}: ${escapeHtml(t('defaultStation'))}</span>
+              <span class="tag">${escapeHtml(t('dashItemsCountLabel'))}: ${itemCount}</span>
+            </div>
+          </div>
+
+          <div class="hand-card">
+            <h2>${escapeHtml(t('dashTodayStatus'))}</h2>
+            <div class="status-pills">
+              <div class="status-step ${hasCatalog ? 'done' : ''}">
+                <span aria-hidden="true">${hasCatalog ? ICONS.check : ICONS.camera}</span>
+                <span>${escapeHtml(t('dashStepCatalog'))}: ${escapeHtml(hasCatalog ? t('dashStatusDone') : t('dashStatusPending'))}</span>
+              </div>
+              <div class="status-step ${hasPlan ? 'done' : ''}">
+                <span aria-hidden="true">${hasPlan ? ICONS.check : ICONS.plan}</span>
+                <span>${escapeHtml(t('dashStepPlan'))}: ${escapeHtml(hasPlan ? t('dashStatusDone') : t('dashStatusPending'))}</span>
+              </div>
+              <div class="status-step ${hasOffers ? 'done' : ''}">
+                <span aria-hidden="true">${hasOffers ? ICONS.check : ICONS.offers}</span>
+                <span>${escapeHtml(t('dashStepOffers'))}: ${escapeHtml(hasOffers ? t('dashStatusDone') : t('dashStatusPending'))}</span>
+              </div>
+              <div class="status-step ${hasEvening ? 'done' : ''}">
+                <span aria-hidden="true">${hasEvening ? ICONS.check : ICONS.evening}</span>
+                <span>${escapeHtml(t('dashStepEvening'))}: ${escapeHtml(hasEvening ? t('dashStatusDone') : t('dashStatusPending'))}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hand-card">
+          <h2>${escapeHtml(t('dashQuickActions'))}</h2>
+          <div class="quick-actions-grid">
+            <a href="#setup" class="action-tile">
+              <span class="action-tile-icon" aria-hidden="true">${ICONS.camera}</span>
+              <span class="action-tile-text">
+                <span>${escapeHtml(t('navSetup'))}</span>
+                <span class="action-tile-sub">${escapeHtml(t('dashActionSetupSub'))}</span>
+              </span>
+            </a>
+            <a href="#plan" class="action-tile">
+              <span class="action-tile-icon" aria-hidden="true">${ICONS.plan}</span>
+              <span class="action-tile-text">
+                <span>${escapeHtml(t('navPlan'))}</span>
+                <span class="action-tile-sub">${escapeHtml(t('dashActionPlanSub'))}</span>
+              </span>
+            </a>
+            <a href="#offers" class="action-tile">
+              <span class="action-tile-icon" aria-hidden="true">${ICONS.offers}</span>
+              <span class="action-tile-text">
+                <span>${escapeHtml(t('navOffers'))}</span>
+                <span class="action-tile-sub">${escapeHtml(t('dashActionOffersSub'))}</span>
+              </span>
+            </a>
+            <a href="#evening" class="action-tile">
+              <span class="action-tile-icon" aria-hidden="true">${ICONS.evening}</span>
+              <span class="action-tile-text">
+                <span>${escapeHtml(t('navEvening'))}</span>
+                <span class="action-tile-sub">${escapeHtml(t('dashActionEveningSub'))}</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderLogView() {
+    const entries = state.activityLog || [];
+    return `
+      <section aria-labelledby="log-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="log-heading">${escapeHtml(t('logTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('logSubtitle'))}</p>
+          </div>
+          ${
+            entries.length
+              ? `<button type="button" class="btn btn-outline" id="btn-clear-log">
+                   <span class="btn-icon" aria-hidden="true">${ICONS.log}</span>
+                   <span>${escapeHtml(t('logClearBtn'))}</span>
+                 </button>`
+              : ''
+          }
+        </div>
+
+        <div class="hand-card">
+          ${
+            entries.length === 0
+              ? `<p>${escapeHtml(t('logEmpty'))}</p>`
+              : `<div class="log-list">
+                   ${entries
+                     .map(
+                       (entry) => `
+                     <div class="log-item">
+                       <div class="log-item-main">
+                         <span class="tag">${ICONS.spark}</span>
+                         <span>${escapeHtml(entry.text)}</span>
+                       </div>
+                       <span class="log-time">${escapeHtml(entry.time || '')}</span>
+                     </div>`
+                     )
+                     .join('')}
+                 </div>`
+          }
+        </div>
+      </section>
+    `;
+  }
+
   function renderSetupView() {
     const items = state.catalog ? state.catalog.items : [];
     const isRec = state.recordingTarget === 'setup';
@@ -1132,6 +1362,19 @@
      9. EVENT BINDING & HASH ROUTER
      ------------------------------------------------------------------------ */
   function bindViewEvents() {
+    const dashDemoBtn = document.getElementById('btn-dash-demo');
+    if (dashDemoBtn) {
+      dashDemoBtn.addEventListener('click', activateDemoMode);
+    }
+
+    const clearLogBtn = document.getElementById('btn-clear-log');
+    if (clearLogBtn) {
+      clearLogBtn.addEventListener('click', () => {
+        state.activityLog = [];
+        render();
+      });
+    }
+
     // Setup events
     const photoIn = document.getElementById('input-stall-photo');
     const camIn = document.getElementById('input-stall-camera');
@@ -1306,17 +1549,19 @@
     const main = document.getElementById('app-main');
     if (!main) return;
 
-    if (state.route === 'plan') main.innerHTML = renderPlanView();
+    if (state.route === 'dashboard') main.innerHTML = renderDashboardView();
+    else if (state.route === 'plan') main.innerHTML = renderPlanView();
     else if (state.route === 'offers') main.innerHTML = renderOffersView();
     else if (state.route === 'evening') main.innerHTML = renderEveningView();
+    else if (state.route === 'log') main.innerHTML = renderLogView();
     else main.innerHTML = renderSetupView();
 
     bindViewEvents();
   }
 
   function navigate(route) {
-    const valid = ['setup', 'plan', 'offers', 'evening'];
-    const target = valid.includes(route) ? route : 'setup';
+    const valid = ['dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    const target = valid.includes(route) ? route : 'dashboard';
     state.route = target;
     if (window.location.hash !== '#' + target) {
       window.location.hash = '#' + target;
@@ -1326,9 +1571,9 @@
   }
 
   function syncRouteFromHash() {
-    const raw = (window.location.hash || '#setup').replace(/^#/, '');
-    const valid = ['setup', 'plan', 'offers', 'evening'];
-    state.route = valid.includes(raw) ? raw : 'setup';
+    const raw = (window.location.hash || '#dashboard').replace(/^#/, '');
+    const valid = ['dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    state.route = valid.includes(raw) ? raw : 'dashboard';
     render();
   }
 

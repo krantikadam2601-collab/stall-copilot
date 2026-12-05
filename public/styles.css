@@ -869,6 +869,126 @@ h1, h2, h3, h4, .hand-title {
 }
 
 /* ==========================================================================
+   Dashboard & Agent Activity Log
+   ========================================================================== */
+
+.welcome-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(135deg, #FFF8E6 0%, #FDE29B 100%);
+}
+
+.status-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+
+.status-step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  border: 2px solid var(--border-ink);
+  background: var(--surface-paper);
+  font-weight: 700;
+}
+
+.status-step.done {
+  background: #DCFCE7;
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.action-tile {
+  min-height: 76px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  background: var(--surface-paper);
+  color: var(--accent-green);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 16px 19px 14px 18px;
+  box-shadow: 3px 4px 0 var(--border-ink);
+  font-weight: 700;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.action-tile:hover {
+  transform: translateY(-2px);
+  background: var(--bg-sunrise);
+}
+
+.action-tile-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-orange);
+  color: var(--surface-cream);
+  border: 2px solid var(--border-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.action-tile-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.action-tile-sub {
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface-paper);
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+}
+
+.log-item-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 600;
+}
+
+.log-time {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
    Reduced Motion & Mobile Polish
    ========================================================================== */
 
