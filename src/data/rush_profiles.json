@@ -1,0 +1,660 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "source_type": "fallback_rush_profile",
+    "is_estimate": true,
+    "disclaimer": "All demand indices, customer counts, and multipliers in this file are fallback estimates for metro-adjacent street stalls and not measured live footfall."
+  },
+  "time_slots_template": [
+    { "window": "06:00-08:00", "label": "Early Morning Commute" },
+    { "window": "08:00-10:30", "label": "Morning Office Rush" },
+    { "window": "10:30-13:00", "label": "Late Morning / Midday" },
+    { "window": "13:00-16:00", "label": "Afternoon Lull" },
+    { "window": "16:00-17:30", "label": "Pre-Evening Transition" },
+    { "window": "17:30-20:30", "label": "Evening Return Rush" },
+    { "window": "20:30-22:30", "label": "Night Wind-Down" }
+  ],
+  "aliases": {
+    "chai": "tea_snacks",
+    "tea": "tea_snacks",
+    "snacks": "tea_snacks",
+    "tea_stall": "tea_snacks",
+    "bakery": "tea_snacks",
+    "breakfast": "breakfast_tiffin",
+    "tiffin": "breakfast_tiffin",
+    "paratha": "breakfast_tiffin",
+    "chaat": "street_food",
+    "fast_food": "street_food",
+    "momos": "street_food",
+    "food": "street_food",
+    "juice": "beverages_juice",
+    "drinks": "beverages_juice",
+    "beverages": "beverages_juice",
+    "fruits": "fruits_produce",
+    "vegetables": "fruits_produce",
+    "produce": "fruits_produce",
+    "flowers": "flowers_puja",
+    "puja": "flowers_puja",
+    "accessories": "accessories_mobile",
+    "mobile": "accessories_mobile",
+    "other": "general"
+  },
+  "profiles": {
+    "tea_snacks": {
+      "display_name": "Tea & Snacks Stall (Chai / Samosa / Bun)",
+      "is_estimate": true,
+      "peak_windows": ["08:00-10:30", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.55,
+          "estimated_customers_per_hour": 24,
+          "demand_multiplier": 1.0,
+          "is_estimate": true,
+          "notes": "Estimated early commuters and morning walkers buying hot tea and biscuits."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.95,
+          "estimated_customers_per_hour": 52,
+          "demand_multiplier": 1.85,
+          "is_estimate": true,
+          "notes": "Estimated morning office and college rush outside metro entry/exit gates."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 22,
+          "demand_multiplier": 0.9,
+          "is_estimate": true,
+          "notes": "Estimated steady trickle from nearby shops and off-peak metro riders."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.6,
+          "is_estimate": true,
+          "notes": "Estimated lower footfall; prepare fresh batches closer to 16:00."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.72,
+          "estimated_customers_per_hour": 34,
+          "demand_multiplier": 1.3,
+          "is_estimate": true,
+          "notes": "Estimated afternoon tea and samosa snacking wave before peak exit rush."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 58,
+          "demand_multiplier": 2.0,
+          "is_estimate": true,
+          "notes": "Estimated highest daily demand from returning office commuters."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.3,
+          "estimated_customers_per_hour": 12,
+          "demand_multiplier": 0.5,
+          "is_estimate": true,
+          "notes": "Estimated tapering traffic; focus on clearing perishable snacks."
+        }
+      ]
+    },
+    "breakfast_tiffin": {
+      "display_name": "Breakfast & Tiffin Stall (Poha / Idli / Paratha)",
+      "is_estimate": true,
+      "peak_windows": ["08:00-10:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.7,
+          "estimated_customers_per_hour": 30,
+          "demand_multiplier": 1.35,
+          "is_estimate": true,
+          "notes": "Estimated early shift workers grabbing quick parcel breakfast."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 55,
+          "demand_multiplier": 2.1,
+          "is_estimate": true,
+          "notes": "Estimated peak breakfast demand before office hours."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.55,
+          "estimated_customers_per_hour": 24,
+          "demand_multiplier": 1.0,
+          "is_estimate": true,
+          "notes": "Estimated late breakfast and early lunch demand."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 15,
+          "demand_multiplier": 0.65,
+          "is_estimate": true,
+          "notes": "Estimated post-lunch slowdown."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.3,
+          "estimated_customers_per_hour": 12,
+          "demand_multiplier": 0.55,
+          "is_estimate": true,
+          "notes": "Estimated light snack demand if evening tiffin items are offered."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.6,
+          "estimated_customers_per_hour": 26,
+          "demand_multiplier": 1.1,
+          "is_estimate": true,
+          "notes": "Estimated evening takeaway demand for light dinner items."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.25,
+          "estimated_customers_per_hour": 10,
+          "demand_multiplier": 0.45,
+          "is_estimate": true,
+          "notes": "Estimated closing window; avoid over-prepping perishables."
+        }
+      ]
+    },
+    "street_food": {
+      "display_name": "Evening Street Food Stall (Chaat / Momos / Rolls)",
+      "is_estimate": true,
+      "peak_windows": ["17:30-20:30", "20:30-22:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.15,
+          "estimated_customers_per_hour": 6,
+          "demand_multiplier": 0.3,
+          "is_estimate": true,
+          "notes": "Estimated minimal demand for heavy street food early morning."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.25,
+          "estimated_customers_per_hour": 10,
+          "demand_multiplier": 0.45,
+          "is_estimate": true,
+          "notes": "Estimated low demand; most commuters rush directly into metro."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.45,
+          "estimated_customers_per_hour": 18,
+          "demand_multiplier": 0.85,
+          "is_estimate": true,
+          "notes": "Estimated student and shopper footfall building before lunch."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 20,
+          "demand_multiplier": 0.95,
+          "is_estimate": true,
+          "notes": "Estimated lunch/college crowd demand."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.78,
+          "estimated_customers_per_hour": 36,
+          "demand_multiplier": 1.45,
+          "is_estimate": true,
+          "notes": "Estimated college and tuition crowd driving evening warm-up."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 60,
+          "demand_multiplier": 2.1,
+          "is_estimate": true,
+          "notes": "Estimated peak sales from commuters exiting metro and local shoppers."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.7,
+          "estimated_customers_per_hour": 32,
+          "demand_multiplier": 1.3,
+          "is_estimate": true,
+          "notes": "Estimated strong late-evening snacking and parcel orders."
+        }
+      ]
+    },
+    "beverages_juice": {
+      "display_name": "Beverages & Fresh Juice Stall",
+      "is_estimate": true,
+      "peak_windows": ["13:00-16:00", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.3,
+          "estimated_customers_per_hour": 12,
+          "demand_multiplier": 0.55,
+          "is_estimate": true,
+          "notes": "Estimated moderate health-juice demand from morning walkers."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.55,
+          "estimated_customers_per_hour": 24,
+          "demand_multiplier": 1.0,
+          "is_estimate": true,
+          "notes": "Estimated quick bottled water and fresh juice sales."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.8,
+          "estimated_customers_per_hour": 36,
+          "demand_multiplier": 1.5,
+          "is_estimate": true,
+          "notes": "Estimated rising midday temperature boosts cold drinks and juice."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.92,
+          "estimated_customers_per_hour": 42,
+          "demand_multiplier": 1.75,
+          "is_estimate": true,
+          "notes": "Estimated peak thirst window during warmest afternoon hours."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.82,
+          "estimated_customers_per_hour": 38,
+          "demand_multiplier": 1.55,
+          "is_estimate": true,
+          "notes": "Estimated sustained demand from students and market visitors."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.95,
+          "estimated_customers_per_hour": 45,
+          "demand_multiplier": 1.85,
+          "is_estimate": true,
+          "notes": "Estimated high commuter exit volume buying cold beverages."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.65,
+          "is_estimate": true,
+          "notes": "Estimated tapering evening demand."
+        }
+      ]
+    },
+    "fruits_produce": {
+      "display_name": "Fresh Fruits & Produce Cart",
+      "is_estimate": true,
+      "peak_windows": ["08:00-10:30", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.45,
+          "estimated_customers_per_hour": 16,
+          "demand_multiplier": 0.85,
+          "is_estimate": true,
+          "notes": "Estimated morning shoppers buying fresh produce."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.72,
+          "estimated_customers_per_hour": 28,
+          "demand_multiplier": 1.35,
+          "is_estimate": true,
+          "notes": "Estimated cut-fruit and banana demand from office commuters."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 20,
+          "demand_multiplier": 0.95,
+          "is_estimate": true,
+          "notes": "Estimated neighborhood household shopping."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.3,
+          "estimated_customers_per_hour": 11,
+          "demand_multiplier": 0.55,
+          "is_estimate": true,
+          "notes": "Estimated slow afternoon window; keep produce shaded."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.7,
+          "estimated_customers_per_hour": 28,
+          "demand_multiplier": 1.3,
+          "is_estimate": true,
+          "notes": "Estimated evening grocery shoppers arriving."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 48,
+          "demand_multiplier": 2.0,
+          "is_estimate": true,
+          "notes": "Estimated peak take-home fruit and vegetable buying from exiting metro riders."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.48,
+          "estimated_customers_per_hour": 18,
+          "demand_multiplier": 0.9,
+          "is_estimate": true,
+          "notes": "Estimated late commuters; good window for clearance discounts on ripe fruit."
+        }
+      ]
+    },
+    "flowers_puja": {
+      "display_name": "Flowers & Puja Items Stall",
+      "is_estimate": true,
+      "peak_windows": ["06:00-08:00", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.95,
+          "estimated_customers_per_hour": 40,
+          "demand_multiplier": 1.9,
+          "is_estimate": true,
+          "notes": "Estimated morning temple and puja flower peak."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.78,
+          "estimated_customers_per_hour": 32,
+          "demand_multiplier": 1.45,
+          "is_estimate": true,
+          "notes": "Estimated commuter flower purchases before work."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.65,
+          "is_estimate": true,
+          "notes": "Estimated lower midday demand; keep garlands hydrated."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.25,
+          "estimated_customers_per_hour": 9,
+          "demand_multiplier": 0.45,
+          "is_estimate": true,
+          "notes": "Estimated quietest period."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.55,
+          "estimated_customers_per_hour": 22,
+          "demand_multiplier": 1.0,
+          "is_estimate": true,
+          "notes": "Estimated evening aarti preparation demand."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.9,
+          "estimated_customers_per_hour": 38,
+          "demand_multiplier": 1.75,
+          "is_estimate": true,
+          "notes": "Estimated evening commuter and temple-goer demand."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.25,
+          "estimated_customers_per_hour": 10,
+          "demand_multiplier": 0.45,
+          "is_estimate": true,
+          "notes": "Estimated closing period; bundle remaining loose flowers."
+        }
+      ]
+    },
+    "accessories_mobile": {
+      "display_name": "Commuter & Mobile Accessories Stall",
+      "is_estimate": true,
+      "peak_windows": ["08:00-10:30", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.3,
+          "estimated_customers_per_hour": 10,
+          "demand_multiplier": 0.6,
+          "is_estimate": true,
+          "notes": "Estimated early emergency cable/earphone purchases."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.78,
+          "estimated_customers_per_hour": 26,
+          "demand_multiplier": 1.45,
+          "is_estimate": true,
+          "notes": "Estimated commuters picking up forgotten earphones, socks, or rain gear."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 16,
+          "demand_multiplier": 0.95,
+          "is_estimate": true,
+          "notes": "Estimated browsing by off-peak riders."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.4,
+          "estimated_customers_per_hour": 13,
+          "demand_multiplier": 0.75,
+          "is_estimate": true,
+          "notes": "Estimated moderate afternoon traffic."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.65,
+          "estimated_customers_per_hour": 22,
+          "demand_multiplier": 1.2,
+          "is_estimate": true,
+          "notes": "Estimated evening footfall pickup."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 36,
+          "demand_multiplier": 1.9,
+          "is_estimate": true,
+          "notes": "Estimated peak impulse-buying window when commuters are unhurried going home."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 16,
+          "demand_multiplier": 0.9,
+          "is_estimate": true,
+          "notes": "Estimated late commuter shopping."
+        }
+      ]
+    },
+    "general": {
+      "display_name": "General Metro-Side Street Stall",
+      "is_estimate": true,
+      "peak_windows": ["08:00-10:30", "17:30-20:30"],
+      "slots": [
+        {
+          "window": "06:00-08:00",
+          "label": "Early Morning Commute",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.7,
+          "is_estimate": true,
+          "notes": "Estimated early commuter traffic."
+        },
+        {
+          "window": "08:00-10:30",
+          "label": "Morning Office Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 0.9,
+          "estimated_customers_per_hour": 40,
+          "demand_multiplier": 1.75,
+          "is_estimate": true,
+          "notes": "Estimated morning metro rush window."
+        },
+        {
+          "window": "10:30-13:00",
+          "label": "Late Morning / Midday",
+          "rush_level": "medium",
+          "estimated_footfall_index": 0.5,
+          "estimated_customers_per_hour": 20,
+          "demand_multiplier": 0.95,
+          "is_estimate": true,
+          "notes": "Estimated steady off-peak demand."
+        },
+        {
+          "window": "13:00-16:00",
+          "label": "Afternoon Lull",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.65,
+          "is_estimate": true,
+          "notes": "Estimated low afternoon footfall."
+        },
+        {
+          "window": "16:00-17:30",
+          "label": "Pre-Evening Transition",
+          "rush_level": "high",
+          "estimated_footfall_index": 0.7,
+          "estimated_customers_per_hour": 30,
+          "demand_multiplier": 1.3,
+          "is_estimate": true,
+          "notes": "Estimated pre-peak commuter buildup."
+        },
+        {
+          "window": "17:30-20:30",
+          "label": "Evening Return Rush",
+          "rush_level": "peak",
+          "estimated_footfall_index": 1.0,
+          "estimated_customers_per_hour": 46,
+          "demand_multiplier": 1.95,
+          "is_estimate": true,
+          "notes": "Estimated primary evening exit rush."
+        },
+        {
+          "window": "20:30-22:30",
+          "label": "Night Wind-Down",
+          "rush_level": "low",
+          "estimated_footfall_index": 0.35,
+          "estimated_customers_per_hour": 14,
+          "demand_multiplier": 0.65,
+          "is_estimate": true,
+          "notes": "Estimated late-evening wind-down."
+        }
+      ]
+    }
+  }
+}
