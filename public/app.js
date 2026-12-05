@@ -166,6 +166,28 @@
       heroBtnStart: 'सुरू करा',
       heroBtnDemo: 'डेमो पहा',
       heroBtnDash: 'डॅशबोर्ड उघडा',
+      loginBadge: 'डेमो लॉगिन',
+      loginTitle: 'तुमच्या स्टॉलमध्ये स्वागत आहे',
+      loginSub: 'नाव आणि मोबाईल नंबर टाका (डेमो लॉगिन) किंवा पाहुणे म्हणून पुढे जा.',
+      loginNameLabel: 'तुमचे नाव',
+      loginNamePlaceholder: 'उदा. रमेश काका',
+      loginPhoneLabel: 'मोबाईल नंबर',
+      loginPhonePlaceholder: 'उदा. 9876543210',
+      btnDemoLogin: 'डेमो लॉगिन',
+      btnGuestLogin: 'पाहुणे म्हणून सुरू ठेवा',
+      onboardTitle: '३ सोप्या पायऱ्यांत सेटअप',
+      onboardStep1: '१. भाषा',
+      onboardStep2: '२. स्टॉल प्रकार',
+      onboardStep3: '३. मेट्रो स्टेशन',
+      onboardLangPrompt: 'तुमची आवडती भाषा निवडा:',
+      onboardStallPrompt: 'तुमचा स्टॉल कशाचा आहे?',
+      onboardStallCustom: 'किंवा वेगळा प्रकार लिहा',
+      onboardStationPrompt: 'जवळचे मेट्रो स्टेशन कोणते?',
+      onboardStationCustom: 'किंवा स्टेशनचे नाव लिहा',
+      btnNextStep: 'पुढे जा',
+      btnPrevStep: 'मागे',
+      btnFinishOnboard: 'पूर्ण झाले',
+      btnEditProfile: 'स्टॉल सेटिंग बदला',
       loadingDefault: 'तुमचा स्टॉल प्लॅन तयार होत आहे...',
       loadingDemo: 'डेमो डेटा लोड होत आहे...',
       loadingCatalog: 'फोटो आणि आवाज तपासत आहे...',
@@ -281,6 +303,28 @@
       heroBtnStart: 'शुरू करें',
       heroBtnDemo: 'डेमो देखें',
       heroBtnDash: 'डैशबोर्ड खोलें',
+      loginBadge: 'डेमो लॉगिन',
+      loginTitle: 'आपके स्टॉल में स्वागत है',
+      loginSub: 'नाम और फ़ोन नंबर डालें (डेमो लॉगिन) या मेहमान के रूप में आगे बढ़ें।',
+      loginNameLabel: 'आपका नाम',
+      loginNamePlaceholder: 'जैसे: रमेश भाई',
+      loginPhoneLabel: 'फ़ोन नंबर',
+      loginPhonePlaceholder: 'जैसे: 9876543210',
+      btnDemoLogin: 'डेमो लॉगिन',
+      btnGuestLogin: 'मेहमान के रूप में जारी रखें',
+      onboardTitle: '३ आसान चरणों में सेटअप',
+      onboardStep1: '१. भाषा',
+      onboardStep2: '२. स्टॉल प्रकार',
+      onboardStep3: '३. मेट्रो स्टेशन',
+      onboardLangPrompt: 'अपनी भाषा चुनें:',
+      onboardStallPrompt: 'आपका स्टॉल किस चीज़ का है?',
+      onboardStallCustom: 'या अलग प्रकार लिखें',
+      onboardStationPrompt: 'नज़दीकी मेट्रो स्टेशन कौन सा है?',
+      onboardStationCustom: 'या स्टेशन का नाम लिखें',
+      btnNextStep: 'आगे बढ़ें',
+      btnPrevStep: 'पीछे',
+      btnFinishOnboard: 'पूरा करें',
+      btnEditProfile: 'स्टॉल सेटिंग बदलें',
       loadingDefault: 'आपका स्टॉल प्लान तैयार हो रहा है...',
       loadingDemo: 'डेमो डेटा लोड हो रहा है...',
       loadingCatalog: 'फ़ोटो और आवाज़ की जाँच हो रही है...',
@@ -396,6 +440,28 @@
       heroBtnStart: 'Get Started',
       heroBtnDemo: 'Try Demo Mode',
       heroBtnDash: 'Open Dashboard',
+      loginBadge: 'Demo login',
+      loginTitle: 'Welcome to your Stall Copilot',
+      loginSub: 'Sign in with a demo login (saved locally) or continue as a guest.',
+      loginNameLabel: 'Your Name',
+      loginNamePlaceholder: 'e.g. Ramesh Kaka',
+      loginPhoneLabel: 'Phone Number',
+      loginPhonePlaceholder: 'e.g. 9876543210',
+      btnDemoLogin: 'Demo login',
+      btnGuestLogin: 'Continue as guest',
+      onboardTitle: 'Quick 3-Step Setup',
+      onboardStep1: '1. Language',
+      onboardStep2: '2. Stall Type',
+      onboardStep3: '3. Metro Station',
+      onboardLangPrompt: 'Choose your preferred language:',
+      onboardStallPrompt: 'What kind of stall do you run?',
+      onboardStallCustom: 'Or type your stall type',
+      onboardStationPrompt: 'Which metro station is nearest?',
+      onboardStationCustom: 'Or type station name',
+      btnNextStep: 'Next',
+      btnPrevStep: 'Back',
+      btnFinishOnboard: 'Finish Setup',
+      btnEditProfile: 'Profile / Login',
       loadingDefault: 'Preparing your stall plan...',
       loadingDemo: 'Loading demo stall data...',
       loadingCatalog: 'Reading stall photo and voice note...',
@@ -493,16 +559,49 @@
     edit: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5.5 18.5 8.5 8 19H5v-3L15.5 5.5Z"/></svg>`,
     check: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`,
     home: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>`,
-    log: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>`
+    log: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>`,
+    user: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`
   };
+
+  const STORAGE_KEYS = {
+    vendor: 'stall_copilot_vendor',
+    profile: 'stall_copilot_profile'
+  };
+
+  function loadStoredJson(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveStoredJson(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  const savedProfile = loadStoredJson(STORAGE_KEYS.profile, {
+    language: 'mr',
+    stall_type: 'Chai & Snacks Stall',
+    station: '',
+    completed: false
+  });
+
+  const savedVendor = loadStoredJson(STORAGE_KEYS.vendor, null);
 
   /* ------------------------------------------------------------------------
      4. APPLICATION STATE
      ------------------------------------------------------------------------ */
   const state = {
-    lang: 'mr',
-    route: 'setup',
+    lang: savedProfile.language || 'mr',
+    route: 'hero',
     isDemoMode: false,
+    vendor: savedVendor,
+    profile: savedProfile,
+    onboardingStep: 1,
     photoPreviewUrl: '',
     photoFile: null,
     audioBlob: null,
@@ -995,7 +1094,7 @@
           <p class="hero-lead">${escapeHtml(t('heroLead'))}</p>
 
           <div class="action-row">
-            <a href="#setup" class="btn btn-primary" id="btn-hero-start">
+            <a href="${state.vendor ? (state.profile.completed ? '#dashboard' : '#onboarding') : '#login'}" class="btn btn-primary" id="btn-hero-start">
               <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
               <span>${escapeHtml(t('heroBtnStart'))}</span>
             </a>
@@ -1003,11 +1102,169 @@
               <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
               <span>${escapeHtml(t('heroBtnDemo'))}</span>
             </button>
-            <a href="#dashboard" class="btn btn-outline">
-              <span class="btn-icon" aria-hidden="true">${ICONS.home}</span>
-              <span>${escapeHtml(t('heroBtnDash'))}</span>
+            <a href="#login" class="btn btn-outline">
+              <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
+              <span>${escapeHtml(t('btnDemoLogin'))}</span>
             </a>
           </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderLoginView() {
+    const existingName = state.vendor?.name || '';
+    const existingPhone = state.vendor?.phone || '';
+
+    return `
+      <section class="auth-shell" aria-labelledby="login-heading">
+        <div class="hand-card">
+          <div class="page-header" style="margin-bottom: 0.75rem;">
+            <div>
+              <span class="tag">${escapeHtml(t('loginBadge'))}</span>
+              <h1 class="page-title" id="login-heading" style="margin-top: 0.35rem;">${escapeHtml(t('loginTitle'))}</h1>
+              <p class="page-subtitle">${escapeHtml(t('loginSub'))}</p>
+            </div>
+          </div>
+
+          <form id="form-demo-login">
+            <div style="margin-bottom: 0.9rem;">
+              <label class="field-label" for="login-name">${escapeHtml(t('loginNameLabel'))}</label>
+              <input
+                type="text"
+                id="login-name"
+                class="hand-input"
+                value="${escapeHtml(existingName)}"
+                placeholder="${escapeHtml(t('loginNamePlaceholder'))}"
+                required
+              />
+            </div>
+
+            <div style="margin-bottom: 1.15rem;">
+              <label class="field-label" for="login-phone">${escapeHtml(t('loginPhoneLabel'))}</label>
+              <input
+                type="tel"
+                id="login-phone"
+                class="hand-input"
+                value="${escapeHtml(existingPhone)}"
+                placeholder="${escapeHtml(t('loginPhonePlaceholder'))}"
+                required
+              />
+            </div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary" style="flex: 1 1 180px;">
+                <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
+                <span>${escapeHtml(t('btnDemoLogin'))}</span>
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-guest-login" style="flex: 1 1 180px;">
+                <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+                <span>${escapeHtml(t('btnGuestLogin'))}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderOnboardingView() {
+    const step = state.onboardingStep;
+    const stallOptions = [
+      'Chai & Snacks Stall',
+      'Vada Pav & Samosa Cart',
+      'Breakfast & Poha Corner',
+      'Fruit & Juice Stall'
+    ];
+    const stationOptions = [
+      'Civil Court Metro',
+      'Swargate Metro',
+      'Dadar Metro',
+      'Andheri Metro',
+      'Vanaz Metro'
+    ];
+
+    let stepBody = '';
+    if (step === 1) {
+      stepBody = `
+        <p class="field-label">${escapeHtml(t('onboardLangPrompt'))}</p>
+        <div class="choice-grid">
+          <button type="button" class="choice-btn ${state.lang === 'mr' ? 'selected' : ''}" data-ob-lang="mr">मराठी (Marathi)</button>
+          <button type="button" class="choice-btn ${state.lang === 'hi' ? 'selected' : ''}" data-ob-lang="hi">हिंदी (Hindi)</button>
+          <button type="button" class="choice-btn ${state.lang === 'en' ? 'selected' : ''}" data-ob-lang="en">English</button>
+        </div>
+        <div class="action-row" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-primary" id="btn-ob-next">
+            <span class="btn-icon" aria-hidden="true">${ICONS.check}</span>
+            <span>${escapeHtml(t('btnNextStep'))}</span>
+          </button>
+        </div>
+      `;
+    } else if (step === 2) {
+      stepBody = `
+        <p class="field-label">${escapeHtml(t('onboardStallPrompt'))}</p>
+        <div class="choice-grid">
+          ${stallOptions
+            .map(
+              (opt) => `
+            <button type="button" class="choice-btn ${state.profile.stall_type === opt ? 'selected' : ''}" data-ob-stall="${escapeHtml(opt)}">
+              ${escapeHtml(opt)}
+            </button>`
+            )
+            .join('')}
+        </div>
+        <label class="field-label" for="ob-stall-input">${escapeHtml(t('onboardStallCustom'))}</label>
+        <input type="text" id="ob-stall-input" class="hand-input" value="${escapeHtml(state.profile.stall_type || '')}" />
+        <div class="action-row" style="justify-content: space-between; margin-top: 1rem;">
+          <button type="button" class="btn btn-outline" id="btn-ob-prev">
+            <span class="btn-icon" aria-hidden="true">${ICONS.minus}</span>
+            <span>${escapeHtml(t('btnPrevStep'))}</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-ob-next">
+            <span class="btn-icon" aria-hidden="true">${ICONS.check}</span>
+            <span>${escapeHtml(t('btnNextStep'))}</span>
+          </button>
+        </div>
+      `;
+    } else {
+      stepBody = `
+        <p class="field-label">${escapeHtml(t('onboardStationPrompt'))}</p>
+        <div class="choice-grid">
+          ${stationOptions
+            .map(
+              (st) => `
+            <button type="button" class="choice-btn ${state.profile.station === st ? 'selected' : ''}" data-ob-station="${escapeHtml(st)}">
+              <span aria-hidden="true">${ICONS.train}</span>
+              <span>${escapeHtml(st)}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+        <label class="field-label" for="ob-station-input">${escapeHtml(t('onboardStationCustom'))}</label>
+        <input type="text" id="ob-station-input" class="hand-input" value="${escapeHtml(state.profile.station || '')}" placeholder="${escapeHtml(t('defaultStation'))}" />
+        <div class="action-row" style="justify-content: space-between; margin-top: 1rem;">
+          <button type="button" class="btn btn-outline" id="btn-ob-prev">
+            <span class="btn-icon" aria-hidden="true">${ICONS.minus}</span>
+            <span>${escapeHtml(t('btnPrevStep'))}</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-ob-finish">
+            <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+            <span>${escapeHtml(t('btnFinishOnboard'))}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="auth-shell" aria-labelledby="onboard-heading">
+        <div class="hand-card">
+          <h1 class="page-title" id="onboard-heading">${escapeHtml(t('onboardTitle'))}</h1>
+          <div class="wizard-steps-bar" aria-label="Onboarding progress">
+            <div class="wizard-step-pill ${step === 1 ? 'active' : step > 1 ? 'done' : ''}">${escapeHtml(t('onboardStep1'))}</div>
+            <div class="wizard-step-pill ${step === 2 ? 'active' : step > 2 ? 'done' : ''}">${escapeHtml(t('onboardStep2'))}</div>
+            <div class="wizard-step-pill ${step === 3 ? 'active' : ''}">${escapeHtml(t('onboardStep3'))}</div>
+          </div>
+          ${stepBody}
         </div>
       </section>
     `;
@@ -1019,19 +1276,27 @@
     const hasPlan = Boolean(state.plan?.slots?.length);
     const hasOffers = Boolean(state.offers?.offers?.length);
     const hasEvening = Boolean(state.eveningUpdate);
-    const stallType = state.catalog?.stall_type || t('defaultStallType');
+    const stallType = state.catalog?.stall_type || state.profile?.stall_type || t('defaultStallType');
+    const stationName = state.profile?.station || t('defaultStation');
+    const vendorName = state.vendor?.name ? ` (${state.vendor.name})` : '';
 
     return `
       <section aria-labelledby="dash-heading">
         <div class="hand-card welcome-banner">
           <div>
-            <h1 class="page-title" id="dash-heading">${escapeHtml(t('dashWelcomeTitle'))}</h1>
+            <h1 class="page-title" id="dash-heading">${escapeHtml(t('dashWelcomeTitle'))}${escapeHtml(vendorName)}</h1>
             <p class="page-subtitle">${escapeHtml(t('dashWelcomeSub'))}</p>
           </div>
-          <button type="button" class="btn btn-primary" id="btn-dash-demo">
-            <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
-            <span>${escapeHtml(t('demoModeBtn'))}</span>
-          </button>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btn-dash-demo">
+              <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
+              <span>${escapeHtml(t('demoModeBtn'))}</span>
+            </button>
+            <a href="#login" class="btn btn-outline">
+              <span class="btn-icon" aria-hidden="true">${ICONS.user}</span>
+              <span>${escapeHtml(t('btnEditProfile'))}</span>
+            </a>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -1039,7 +1304,7 @@
             <h2>${escapeHtml(t('dashStallInfo'))}</h2>
             <div class="product-meta">
               <span class="tag">${escapeHtml(t('dashStallTypeLabel'))}: ${escapeHtml(stallType)}</span>
-              <span class="tag">${escapeHtml(t('dashStationLabel'))}: ${escapeHtml(t('defaultStation'))}</span>
+              <span class="tag">${escapeHtml(t('dashStationLabel'))}: ${escapeHtml(stationName)}</span>
               <span class="tag">${escapeHtml(t('dashItemsCountLabel'))}: ${itemCount}</span>
             </div>
           </div>
@@ -1556,6 +1821,98 @@
       });
     }
 
+    // Login events
+    const loginForm = document.getElementById('form-demo-login');
+    if (loginForm) {
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('login-name').value.trim();
+        const phone = document.getElementById('login-phone').value.trim();
+        if (!name || !phone) return;
+        state.vendor = { name, phone, guest: false };
+        saveStoredJson(STORAGE_KEYS.vendor, state.vendor);
+        state.onboardingStep = 1;
+        navigate('onboarding');
+      });
+    }
+
+    const guestBtn = document.getElementById('btn-guest-login');
+    if (guestBtn) {
+      guestBtn.addEventListener('click', () => {
+        state.vendor = { name: 'Guest Vendor', phone: '', guest: true };
+        saveStoredJson(STORAGE_KEYS.vendor, state.vendor);
+        state.onboardingStep = 1;
+        navigate('onboarding');
+      });
+    }
+
+    // Onboarding events
+    document.querySelectorAll('[data-ob-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.getAttribute('data-ob-lang') || 'mr';
+        state.lang = chosen;
+        state.profile.language = chosen;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-ob-stall]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.profile.stall_type = btn.getAttribute('data-ob-stall') || 'Chai & Snacks Stall';
+        render();
+      });
+    });
+
+    const obStallIn = document.getElementById('ob-stall-input');
+    if (obStallIn) {
+      obStallIn.addEventListener('input', (e) => {
+        state.profile.stall_type = e.target.value;
+      });
+    }
+
+    document.querySelectorAll('[data-ob-station]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.profile.station = btn.getAttribute('data-ob-station') || '';
+        render();
+      });
+    });
+
+    const obStationIn = document.getElementById('ob-station-input');
+    if (obStationIn) {
+      obStationIn.addEventListener('input', (e) => {
+        state.profile.station = e.target.value;
+      });
+    }
+
+    const obNextBtn = document.getElementById('btn-ob-next');
+    if (obNextBtn) {
+      obNextBtn.addEventListener('click', () => {
+        state.onboardingStep = Math.min(3, state.onboardingStep + 1);
+        render();
+      });
+    }
+
+    const obPrevBtn = document.getElementById('btn-ob-prev');
+    if (obPrevBtn) {
+      obPrevBtn.addEventListener('click', () => {
+        state.onboardingStep = Math.max(1, state.onboardingStep - 1);
+        render();
+      });
+    }
+
+    const obFinishBtn = document.getElementById('btn-ob-finish');
+    if (obFinishBtn) {
+      obFinishBtn.addEventListener('click', () => {
+        state.profile.language = state.lang;
+        state.profile.completed = true;
+        saveStoredJson(STORAGE_KEYS.profile, state.profile);
+        appendActivityLog(
+          `Set up stall profile: ${state.profile.stall_type || 'Street Stall'} (${state.profile.station || 'Metro Gate'}).`
+        );
+        navigate('dashboard');
+      });
+    }
+
     const dashDemoBtn = document.getElementById('btn-dash-demo');
     if (dashDemoBtn) {
       dashDemoBtn.addEventListener('click', activateDemoMode);
@@ -1744,6 +2101,8 @@
     if (!main) return;
 
     if (state.route === 'hero') main.innerHTML = renderHeroView();
+    else if (state.route === 'login') main.innerHTML = renderLoginView();
+    else if (state.route === 'onboarding') main.innerHTML = renderOnboardingView();
     else if (state.route === 'dashboard') main.innerHTML = renderDashboardView();
     else if (state.route === 'plan') main.innerHTML = renderPlanView();
     else if (state.route === 'offers') main.innerHTML = renderOffersView();
@@ -1755,7 +2114,7 @@
   }
 
   function navigate(route) {
-    const valid = ['hero', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    const valid = ['hero', 'login', 'onboarding', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
     const target = valid.includes(route) ? route : 'hero';
     state.route = target;
     if (window.location.hash !== '#' + target) {
@@ -1767,7 +2126,7 @@
 
   function syncRouteFromHash() {
     const raw = (window.location.hash || '#hero').replace(/^#/, '');
-    const valid = ['hero', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    const valid = ['hero', 'login', 'onboarding', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
     state.route = valid.includes(raw) ? raw : 'hero';
     render();
   }
