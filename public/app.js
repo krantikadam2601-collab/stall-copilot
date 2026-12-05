@@ -714,12 +714,14 @@
     offers: null,
     eveningUpdate: null,
     activityLog: [],
-    lastBanner: null
+    lastBanner: null,
+    copiedOfferIdx: null
   };
 
   let activeRecorder = null;
   let activeRecognition = null;
   let toastTimer = null;
+  let copiedStampTimer = null;
 
   function t(key) {
     return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
@@ -766,6 +768,30 @@
     toastTimer = setTimeout(() => {
       el.hidden = true;
     }, 2600);
+  }
+
+  function launchPaperConfetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    const colors = ['#E8602C', '#FBE7A1', '#1F3D36', '#FFF8E6'];
+    for (let i = 0; i < 24; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'paper-flag-piece';
+      piece.style.left = `${(i * 4.2 + (i % 3) * 1.5).toFixed(1)}%`;
+      piece.style.borderTopColor = colors[i % colors.length];
+      piece.style.setProperty('--dx', `${((i % 2 === 0 ? 1 : -1) * (20 + (i % 5) * 16))}px`);
+      piece.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (180 + i * 18)}deg`);
+      piece.style.setProperty('--dur', `${(1.4 + (i % 4) * 0.22).toFixed(2)}s`);
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => {
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }, 2300);
   }
 
   function clearBanner() {
@@ -1165,6 +1191,7 @@
       }
       applyEveningSuccess(data, false);
       render();
+      launchPaperConfetti();
       showToast(t('eveningUpdatedToast'));
     } catch (_) {
       const fallback = clone(DEMO_DATA.evening_update);
@@ -1175,6 +1202,7 @@
       }
       applyEveningSuccess(fallback, true);
       render();
+      launchPaperConfetti();
       showErrorBanner('serverErrorFriendly', true, true);
     } finally {
       hideLoading();
@@ -1567,7 +1595,7 @@
                      <div class="log-item ${idx === 0 ? 'log-item-latest' : ''}">
                        <div class="log-item-main">
                          <span class="tag">${ICONS.spark}</span>
-                         <span>${escapeHtml(formatLogText(entry))}</span>
+                         <span class="${idx === 0 ? 'log-typing' : ''}">${escapeHtml(formatLogText(entry))}</span>
                        </div>
                        <span class="log-time">${escapeHtml(entry.time || '')}</span>
                      </div>`
@@ -1606,11 +1634,11 @@
               : `<div class="log-list">
                    ${entries
                      .map(
-                       (entry) => `
-                     <div class="log-item">
+                       (entry, idx) => `
+                     <div class="log-item ${idx === 0 ? 'log-item-latest' : ''}">
                        <div class="log-item-main">
                          <span class="tag">${ICONS.spark}</span>
-                         <span>${escapeHtml(formatLogText(entry))}</span>
+                         <span class="${idx === 0 ? 'log-typing' : ''}">${escapeHtml(formatLogText(entry))}</span>
                        </div>
                        <span class="log-time">${escapeHtml(entry.time || '')}</span>
                      </div>`
@@ -1634,7 +1662,7 @@
             <h1 class="page-title" id="setup-heading">${escapeHtml(t('setupTitle'))}</h1>
             <p class="page-subtitle">${escapeHtml(t('setupSubtitle'))}</p>
           </div>
-          <span class="estimate-pill">
+          <span class="estimate-stamp">
             <span aria-hidden="true">${ICONS.edit}</span>
             <span>${escapeHtml(t('estimateNote'))}</span>
           </span>
@@ -1716,7 +1744,7 @@
                   ${items
                     .map(
                       (item, idx) => `
-                    <div class="product-row">
+                    <div class="product-row pop-in" style="--i:${idx};">
                       <div>
                         <strong>${escapeHtml(item.name)}</strong>
                         <div class="product-meta">
@@ -1776,7 +1804,7 @@
             <h1 class="page-title" id="plan-heading">${escapeHtml(t('planTitle'))}</h1>
             <p class="page-subtitle">${escapeHtml(t('planSubtitle'))}</p>
           </div>
-          <span class="estimate-pill">
+          <span class="estimate-stamp">
             <span aria-hidden="true">${ICONS.edit}</span>
             <span>${escapeHtml(t('estimateNote'))}</span>
           </span>
@@ -1824,7 +1852,7 @@
                   .map((slot, sIdx) => {
                     const isBusy = slot.intensity === 'busy' || /rush|peak/i.test(slot.label);
                     return `
-                      <article class="slot-card ${isBusy ? 'is-busy' : ''}">
+                      <article class="slot-card slide-in-slot ${isBusy ? 'is-busy' : ''}" style="--i:${sIdx};">
                         <div class="slot-top">
                           <div>
                             <div class="slot-time">${escapeHtml(slot.time)}</div>
@@ -1897,6 +1925,11 @@
                   .map(
                     (offer, idx) => `
                   <article class="chalk-card">
+                    ${
+                      state.copiedOfferIdx === idx
+                        ? `<span class="copied-stamp" aria-live="polite">${escapeHtml(t('copiedToast'))}</span>`
+                        : ''
+                    }
                     <div class="slot-top">
                       <span class="tag">${escapeHtml(offer.slot)}</span>
                       <span class="tag">${escapeHtml(offer.item)}</span>
@@ -2334,12 +2367,12 @@
     document.querySelectorAll('[data-copy-offer]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const [idxStr, mode] = btn.getAttribute('data-copy-offer').split(':');
-        const offer = state.offers?.offers?.[Number(idxStr)];
+        const idx = Number(idxStr);
+        const offer = state.offers?.offers?.[idx];
         if (!offer) return;
         const text = mode === 'mr' ? offer.text_mr : mode === 'hi' ? offer.text_hi : offer.board_line;
         try {
           await navigator.clipboard.writeText(text);
-          showToast(t('copiedToast'));
         } catch (_) {
           // Fallback copy
           const temp = document.createElement('textarea');
@@ -2348,8 +2381,15 @@
           temp.select();
           document.execCommand('copy');
           document.body.removeChild(temp);
-          showToast(t('copiedToast'));
         }
+        state.copiedOfferIdx = idx;
+        clearTimeout(copiedStampTimer);
+        copiedStampTimer = setTimeout(() => {
+          state.copiedOfferIdx = null;
+          if (state.route === 'offers') render();
+        }, 2200);
+        render();
+        showToast(t('copiedToast'));
       });
     });
 

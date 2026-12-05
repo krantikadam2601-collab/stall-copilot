@@ -386,9 +386,25 @@ h1, h2, h3, h4, .hand-title {
 }
 
 .btn-recording {
+  position: relative;
   background: #B91C1C;
   color: #FFF8E6;
   animation: pulse-rec 1.1s infinite ease-in-out;
+}
+
+.btn-recording::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  border: 3px solid rgba(185, 28, 28, 0.55);
+  animation: mic-ring 1.25s infinite ease-out;
+  pointer-events: none;
+}
+
+@keyframes mic-ring {
+  0% { transform: scale(0.96); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
 }
 
 .btn-icon {
@@ -1402,6 +1418,123 @@ h1, h2, h3, h4, .hand-title {
 .choice-btn.selected {
   background: var(--accent-green);
   color: var(--bg-sunrise);
+}
+
+/* ==========================================================================
+   Tactile Animations, Rubber Stamps & Paper-Flag Confetti
+   ========================================================================== */
+
+.pop-in {
+  animation: item-pop-in 0.36s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+
+@keyframes item-pop-in {
+  0% { opacity: 0; transform: scale(0.9) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.slide-in-slot {
+  animation: slot-slide-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes slot-slide-in {
+  0% { opacity: 0; transform: translateX(-18px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.log-item-latest .log-typing {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  border-right: 2px solid var(--accent-orange);
+  animation: log-type-out 0.95s steps(28, end) both, log-caret 0.7s step-end 3;
+}
+
+@keyframes log-type-out {
+  0% { max-width: 0; }
+  100% { max-width: 100%; }
+}
+
+@keyframes log-caret {
+  0%, 100% { border-right-color: transparent; }
+  50% { border-right-color: var(--accent-orange); }
+}
+
+/* Tilted rubber-ink "Estimate. Tap to correct." stamp */
+.estimate-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  background: rgba(255, 248, 230, 0.9);
+  border: 3px double var(--accent-orange-dark);
+  border-radius: 10px;
+  font-family: 'Kalam', cursive;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-orange-dark);
+  transform: rotate(-1.8deg);
+  box-shadow: 2px 2px 0 rgba(200, 73, 25, 0.25);
+  letter-spacing: 0.02em;
+}
+
+/* "Copied!" ink stamp on offer card */
+.copied-stamp {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 6;
+  padding: 0.25rem 0.75rem;
+  border: 3px solid #FBE7A1;
+  border-radius: 8px;
+  background: rgba(232, 96, 44, 0.95);
+  color: #FFF8E6;
+  font-family: 'Kalam', cursive;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: rotate(7deg);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
+  animation: stamp-slam 0.26s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes stamp-slam {
+  0% { opacity: 0; transform: scale(1.6) rotate(14deg); }
+  100% { opacity: 1; transform: scale(1) rotate(7deg); }
+}
+
+/* Paper-flag confetti burst on Evening Update */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 980;
+  overflow: hidden;
+}
+
+.paper-flag-piece {
+  position: absolute;
+  top: -24px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 16px solid var(--accent-orange);
+  animation: flag-fall var(--dur, 1.9s) cubic-bezier(0.25, 0.7, 0.45, 1) forwards;
+}
+
+@keyframes flag-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 30px), 95vh, 0) rotate(var(--rot, 240deg));
+    opacity: 0;
+  }
 }
 
 /* ==========================================================================
