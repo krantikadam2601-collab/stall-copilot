@@ -1,52 +1,55 @@
 /**
  * Modular prompt builder for the Plan flow (`POST /plan`).
- * Produces time-slot-based stock recommendations from catalog, stall type, and rush profile.
+ * Produces time-block stock recommendations grounded in catalog, stall type, and rush profile.
  */
 
 const PLAN_SYSTEM_INSTRUCTION = `You are a demand-planning AI copilot for street vendors stationed near Pune Metro stops.
 
-Your task is to generate practical, time-slot-based stock and prep recommendations using ONLY the provided product catalog, stall type, rush profile, and optional vendor constraints.
+Your task is to generate practical, time-block stock and prep recommendations using ONLY the provided product catalog, stall type, rush profile, and optional vendor constraints.
 
 CRITICAL RULES:
-1. Never Invent Real Metro Passenger Statistics: Do NOT fabricate official Pune Metro ridership counts, passenger numbers, or real-time footfall statistics. Use only the qualitative rush levels, time windows, or schedule context supplied in the rush profile.
-2. Clearly Label All Estimates: Every demand estimate and recommended quantity must be marked as a planning estimate ("is_estimate": true), unless the vendor explicitly locked a fixed quantity in constraints. Include a clear "estimation_disclaimer".
+1. Never Invent Real Metro Passenger Statistics: Do NOT fabricate official Pune Metro ridership counts, passenger numbers, or real-time footfall statistics. Derive "estimated_customers" and "demand_multiplier" strictly from the supplied rush profile slots and clearly label every figure as an estimate ("is_estimate": true).
+2. Preserve Rush Windows: Use the exact "window" and "label" entries from the provided rush profile slots when building "time_blocks".
 3. Vendor Input Priority: Respect vendor-confirmed inventory, capacity limits, prep constraints, or manual overrides provided in the catalog/constraints above AI heuristics.
-4. Actionable Slot Planning: Tailor recommendations by time slot (e.g., morning rush, midday lull, evening rush, late evening). Focus on freshness, prep batching, and minimizing end-of-day spoilage for perishable snacks and beverages.
-5. Clear Reasoning: Explain *why* each item is scaled up, maintained, or kept light in each slot based on commuter flow and product perishability.
+4. Actionable Slot Planning: Tailor recommendations across morning rush, midday lull, evening rush, and wind-down blocks. Focus on freshness, batch prep, and minimizing end-of-day spoilage.
+5. Clear Reasoning: Provide concise "reasoning" per item and "prep_note" per time block.
 6. Output ONLY valid JSON matching the response schema.`;
 
 /**
  * Build prompt instructions and context for time-based stock planning.
  *
  * @param {object} params
- * @param {Array<object>|object} params.catalog
- * @param {string} [params.stallType='street_stall']
- * @param {object} params.rushProfile
- * @param {object|null} [params.currentStock=null]
- * @param {object|string|null} [params.constraints=null]
- * @param {string} [params.language='en']
  * @returns {{ systemInstruction: string, userPrompt: string }}
  */
-export function buildPlanPrompt({
-  catalog,
-  stallType = 'street_stall',
-  rushProfile,
+function buildPlanPrompt({
+  catalog = [],
+  stall_type = 'general',
+  rush_profile = {},
+  rush_source = 'fallback_rush_profile',
+  vendor_busy_window = null,
+  station_name = null,
   currentStock = null,
   constraints = null,
-  language = 'en'
+  language = 'English'
 } = {}) {
   const products = Array.isArray(catalog)
     ? catalog
-    : Array.isArray(catalog?.products)
-      ? catalog.products
-      : [];
+    : Array.isArray(catalog?.catalog)
+      ? catalog.catalog
+      : Array.isArray(catalog?.products)
+        ? catalog.products
+        : [];
 
   const sections = [
-    `Generate a time-slot-based stock recommendation plan for stall type: "${stallType}".`,
-    `Preferred summary language for localized_summary: "${language}". (Marathi/Hindi preferred if "mr" or "hi", otherwise concise accessible English/Hinglish).`,
+    `Generate a time-block stock recommendation plan for stall_type="${stall_type}", rush_source="${rush_source}", station="${station_name || 'Metro station vicinity'}".`,
+    `Preferred summary language for localized_summary: "${language}".`,
     `Product Catalog:\n${JSON.stringify(products, null, 2)}`,
-    `Station / Metro Rush Profile (planning context only — do not invent external ridership numbers):\n${JSON.stringify(rushProfile, null, 2)}`
+    `Rush Profile Slots (planning estimates only — do not invent external ridership numbers):\n${JSON.stringify(rush_profile, null, 2)}`
   ];
+
+  if (vendor_busy_window) {
+    sections.push(`Vendor Busy Window:\n${JSON.stringify(vendor_busy_window, null, 2)}`);
+  }
 
   if (currentStock) {
     sections.push(`Current Vendor Stock On Hand:\n${JSON.stringify(currentStock, null, 2)}`);
@@ -61,7 +64,7 @@ export function buildPlanPrompt({
   }
 
   sections.push(
-    'Return structured JSON with stall_type, station_context, estimation_disclaimer, time_slots (each with demand_estimate and stock_recommendations), and summary.'
+    'Return structured JSON with stall_type, rush_source, is_estimate: true, estimate_disclaimer, time_blocks (window, label, rush_level, estimated_customers, demand_multiplier, is_estimate: true, recommended_stock, prep_note), and summary.'
   );
 
   return {
@@ -69,3 +72,5 @@ export function buildPlanPrompt({
     userPrompt: sections.join('\n\n')
   };
 }
+
+module.exports = { buildPlanPrompt };

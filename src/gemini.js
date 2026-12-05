@@ -1,5 +1,6 @@
 /**
  * Reusable Google Gemini Flash integration wrapper for Footfall-Synced Stall Copilot.
+ * Aligned with Developer B's `server.js`, `src/tools.js`, and `docs/SPEC.md`.
  *
  * Uses Node.js built-in `fetch` against the Gemini REST v1beta API with zero external
  * npm dependencies, structured JSON output (`responseMimeType` + `responseSchema`),
@@ -13,15 +14,15 @@
  * - GEMINI_MAX_RETRIES (default: "2")
  */
 
-import {
+const {
   RESPONSE_SCHEMAS,
   SchemaValidationError,
   validateResponse
-} from './schemas.js';
-import { buildCatalogPrompt } from './prompts/catalog.js';
-import { buildPlanPrompt } from './prompts/plan.js';
-import { buildOffersPrompt } from './prompts/offers.js';
-import { buildUpdatePrompt } from './prompts/update.js';
+} = require('./schemas');
+const { buildCatalogPrompt } = require('./prompts/catalog');
+const { buildPlanPrompt } = require('./prompts/plan');
+const { buildOffersPrompt } = require('./prompts/offers');
+const { buildUpdatePrompt } = require('./prompts/update');
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
@@ -43,6 +44,7 @@ const SUPPORTED_AUDIO_MIME_TYPES = new Set([
   'audio/mpeg',
   'audio/wav',
   'audio/ogg',
+  'audio/opus',
   'audio/mp4',
   'audio/m4a',
   'audio/aac',
@@ -56,19 +58,36 @@ const MIME_ALIASES = {
   'audio/x-m4a': 'audio/m4a'
 };
 
-export class GeminiError extends Error {
+class GeminiError extends Error {
   /**
    * @param {string} message
-   * @param {{ code?: string, status?: number, retryable?: boolean, details?: unknown }} [options]
+   * @param {{ code?: string, statusCode?: number, status?: number, retryable?: boolean, details?: unknown }} [options]
    */
   constructor(message, options = {}) {
     super(message);
     this.name = 'GeminiError';
     this.code = options.code || 'GEMINI_ERROR';
-    this.status = typeof options.status === 'number' ? options.status : 500;
+    const resolvedStatus =
+      typeof options.statusCode === 'number'
+        ? options.statusCode
+        : typeof options.status === 'number'
+          ? options.status
+          : 500;
+    this.statusCode = resolvedStatus;
+    this.status = resolvedStatus;
     this.retryable = Boolean(options.retryable);
     this.details = options.details ?? null;
   }
+}
+
+function parsePositiveInt(value, fallback) {
+  const num = Number(value);
+  return Number.isInteger(num) && num > 0 ? num : fallback;
+}
+
+function parseNonNegativeInt(value, fallback) {
+  const num = Number(value);
+  return Number.isInteger(num) && num >= 0 ? num : fallback;
 }
 
 /**
@@ -76,7 +95,7 @@ export class GeminiError extends Error {
  * Never exposes the raw API key.
  * @param {object} [overrides]
  */
-export function getGeminiConfig(overrides = {}) {
+function getGeminiConfig(overrides = {}) {
   const apiKey = overrides.apiKey ?? process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? '';
   const model = overrides.model || process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const baseUrl = (overrides.baseUrl || process.env.GEMINI_API_BASE_URL || DEFAULT_BASE_URL).replace(
@@ -101,16 +120,6 @@ export function getGeminiConfig(overrides = {}) {
   };
 }
 
-function parsePositiveInt(value, fallback) {
-  const num = Number(value);
-  return Number.isInteger(num) && num > 0 ? num : fallback;
-}
-
-function parseNonNegativeInt(value, fallback) {
-  const num = Number(value);
-  return Number.isInteger(num) && num >= 0 ? num : fallback;
-}
-
 function normalizeMimeType(rawMime, kind) {
   const stripped = String(rawMime || '')
     .split(';')[0]
@@ -118,10 +127,12 @@ function normalizeMimeType(rawMime, kind) {
     .toLowerCase();
   const canonical = MIME_ALIASES[stripped] || stripped;
 
-  if (!canonical) {
+  if (!canonical || canonical === 'application/octet-stream') {
+    if (kind === 'image') return 'image/jpeg';
+    if (kind === 'audio') return 'audio/webm';
     throw new GeminiError(`Missing MIME type for ${kind} input.`, {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
@@ -135,7 +146,7 @@ function normalizeMimeType(rawMime, kind) {
   if (allowed && !allowed.has(canonical)) {
     throw new GeminiError(`Unsupported ${kind} MIME type: "${canonical}".`, {
       code: 'INVALID_INPUT',
-      status: 400,
+      statusCode: 400,
       details: { allowed: Array.from(allowed) }
     });
   }
@@ -151,11 +162,11 @@ function normalizeMimeType(rawMime, kind) {
  * @param {'image'|'audio'} kind
  * @returns {{ inlineData: { mimeType: string, data: string } }}
  */
-export function normalizeMediaPart(media, kind) {
+function normalizeMediaPart(media, kind) {
   if (!media || typeof media !== 'object') {
     throw new GeminiError(`Invalid ${kind} payload: expected an object with data and mimeType.`, {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
@@ -179,14 +190,14 @@ export function normalizeMediaPart(media, kind) {
   } else {
     throw new GeminiError(
       `Invalid ${kind} data: expected Buffer, Uint8Array, or base64 string.`,
-      { code: 'INVALID_INPUT', status: 400 }
+      { code: 'INVALID_INPUT', statusCode: 400 }
     );
   }
 
   if (!base64Data) {
     throw new GeminiError(`Empty ${kind} payload provided.`, {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
@@ -211,7 +222,7 @@ function extractTextFromGeminiPayload(payload) {
       `Gemini blocked the request (${payload.promptFeedback.blockReason}).`,
       {
         code: 'SAFETY_BLOCKED',
-        status: 400,
+        statusCode: 400,
         details: payload.promptFeedback
       }
     );
@@ -221,7 +232,7 @@ function extractTextFromGeminiPayload(payload) {
   if (!candidate) {
     throw new GeminiError('Gemini returned no candidates.', {
       code: 'EMPTY_RESPONSE',
-      status: 502,
+      statusCode: 502,
       retryable: true,
       details: payload
     });
@@ -230,7 +241,7 @@ function extractTextFromGeminiPayload(payload) {
   if (candidate.finishReason === 'SAFETY' || candidate.finishReason === 'RECITATION') {
     throw new GeminiError(`Gemini stopped output due to ${candidate.finishReason}.`, {
       code: 'SAFETY_BLOCKED',
-      status: 400,
+      statusCode: 400,
       details: candidate
     });
   }
@@ -239,7 +250,7 @@ function extractTextFromGeminiPayload(payload) {
   if (!Array.isArray(parts) || parts.length === 0) {
     throw new GeminiError('Gemini candidate contained no content parts.', {
       code: 'EMPTY_RESPONSE',
-      status: 502,
+      statusCode: 502,
       retryable: true,
       details: candidate
     });
@@ -253,7 +264,7 @@ function extractTextFromGeminiPayload(payload) {
   if (!text) {
     throw new GeminiError('Gemini returned empty text output.', {
       code: 'EMPTY_RESPONSE',
-      status: 502,
+      statusCode: 502,
       retryable: true,
       details: candidate
     });
@@ -282,7 +293,7 @@ function mapHttpError(status, bodyText) {
   if (status === 429) {
     return new GeminiError(apiMessage, {
       code: 'RATE_LIMITED',
-      status: 429,
+      statusCode: 429,
       retryable: true,
       details: parsedBody
     });
@@ -291,7 +302,7 @@ function mapHttpError(status, bodyText) {
   if (status === 401 || status === 403) {
     return new GeminiError(apiMessage, {
       code: 'AUTH_ERROR',
-      status,
+      statusCode: status,
       retryable: false,
       details: parsedBody
     });
@@ -300,7 +311,7 @@ function mapHttpError(status, bodyText) {
   if (status >= 400 && status < 500) {
     return new GeminiError(apiMessage, {
       code: 'BAD_REQUEST',
-      status: 400,
+      statusCode: 400,
       retryable: false,
       details: parsedBody
     });
@@ -308,7 +319,7 @@ function mapHttpError(status, bodyText) {
 
   return new GeminiError(apiMessage, {
     code: 'UPSTREAM_ERROR',
-    status: 502,
+    statusCode: 502,
     retryable: isRetryableHttpStatus(status),
     details: parsedBody
   });
@@ -323,16 +334,10 @@ function delay(ms) {
  * multimodal (image/audio) parts and schema validation.
  *
  * @param {object} params
- * @param {string} [params.systemInstruction]
- * @param {string} params.prompt
- * @param {Array<{ inlineData: { mimeType: string, data: string } }>} [params.mediaParts=[]]
- * @param {object} [params.responseSchema]
- * @param {'catalog'|'plan'|'offers'|'update'} [params.flowName]
- * @param {number} [params.temperature=0.2]
  * @param {object} [options]
  * @returns {Promise<object>}
  */
-export async function generateStructuredJson(
+async function generateStructuredJson(
   {
     systemInstruction = '',
     prompt,
@@ -346,15 +351,12 @@ export async function generateStructuredJson(
   if (!prompt || !String(prompt).trim()) {
     throw new GeminiError('Prompt text is required.', {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
-  const apiKey = (
-    options.apiKey ??
-    process.env.GEMINI_API_KEY ??
-    process.env.GOOGLE_API_KEY ??
-    ''
+  const apiKey = String(
+    options.apiKey ?? process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? ''
   ).trim();
 
   if (!apiKey) {
@@ -362,7 +364,7 @@ export async function generateStructuredJson(
       'Missing GEMINI_API_KEY environment variable. Set GEMINI_API_KEY before calling Gemini.',
       {
         code: 'MISSING_API_KEY',
-        status: 500,
+        statusCode: 500,
         retryable: false
       }
     );
@@ -373,7 +375,7 @@ export async function generateStructuredJson(
   if (typeof fetchFn !== 'function') {
     throw new GeminiError('Global fetch API is unavailable in this Node.js runtime.', {
       code: 'RUNTIME_UNSUPPORTED',
-      status: 500
+      statusCode: 500
     });
   }
 
@@ -428,7 +430,7 @@ export async function generateStructuredJson(
       } catch (err) {
         throw new GeminiError('Failed to parse Gemini HTTP response envelope as JSON.', {
           code: 'INVALID_JSON',
-          status: 502,
+          statusCode: 502,
           retryable: false,
           details: err.message
         });
@@ -443,7 +445,7 @@ export async function generateStructuredJson(
       } catch (err) {
         throw new GeminiError('Gemini returned non-JSON model output.', {
           code: 'INVALID_JSON',
-          status: 502,
+          statusCode: 502,
           retryable: false,
           details: { parseError: err.message, rawText: rawText.slice(0, 500) }
         });
@@ -467,7 +469,7 @@ export async function generateStructuredJson(
           : `Network error calling Gemini API: ${err?.message || 'Unknown error'}`,
         {
           code: isTimeout ? 'TIMEOUT' : 'NETWORK_ERROR',
-          status: isTimeout ? 504 : 502,
+          statusCode: isTimeout ? 504 : 502,
           retryable: true,
           details: err?.message
         }
@@ -488,36 +490,42 @@ export async function generateStructuredJson(
 }
 
 // ---------------------------------------------------------------------------
-// High-Level Flow Functions for Developer B's Express Routes
+// High-Level Flow Functions (Aligned with Developer B's src/tools.js)
 // ---------------------------------------------------------------------------
 
 /**
- * Flow 1 (`POST /catalog`):
+ * Flow 1 (`POST /catalog` -> `save_catalog` -> `extractCatalog`):
  * Identify products from stall photograph(s) and/or Marathi/Hindi/English vendor voice input.
  *
+ * Accepts Developer B's `{ photoBuffer, photoMimeType, audioBuffer, audioMimeType, voiceText, stallType, vendorLanguage, stationName }`
+ * as well as `{ image, images, audio, existingCatalog, vendorCorrections, language }`.
+ *
  * @param {object} input
- * @param {object} [input.image] - `{ data: Buffer|string, mimeType: string }`
- * @param {Array<object>} [input.images] - Optional multiple stall photos
- * @param {object} [input.audio] - `{ data: Buffer|string, mimeType: string }`
- * @param {string} [input.voiceText] - Optional text or pre-transcribed vendor speech
- * @param {Array<object>} [input.existingCatalog]
- * @param {Array<string>|string} [input.vendorCorrections]
- * @param {string} [input.language]
  * @param {object} [options]
  */
-export async function analyzeCatalog(input = {}, options = {}) {
-  const imageList = Array.isArray(input.images)
-    ? input.images.filter(Boolean)
-    : input.image
-      ? [input.image]
-      : [];
-  const audioInput = input.audio || null;
+async function extractCatalog(input = {}, options = {}) {
+  const imageList = [];
+  if (input.photoBuffer) {
+    imageList.push({
+      data: input.photoBuffer,
+      mimeType: input.photoMimeType || 'image/jpeg'
+    });
+  } else if (Array.isArray(input.images)) {
+    imageList.push(...input.images.filter(Boolean));
+  } else if (input.image) {
+    imageList.push(input.image);
+  }
+
+  const audioInput = input.audioBuffer
+    ? { data: input.audioBuffer, mimeType: input.audioMimeType || 'audio/webm' }
+    : input.audio || null;
+
   const voiceText = typeof input.voiceText === 'string' ? input.voiceText.trim() : '';
 
   if (imageList.length === 0 && !audioInput && !voiceText) {
     throw new GeminiError(
       'Catalog analysis requires at least one input: stall image, voice audio, or voiceText.',
-      { code: 'INVALID_INPUT', status: 400 }
+      { code: 'INVALID_INPUT', statusCode: 400 }
     );
   }
 
@@ -530,9 +538,11 @@ export async function analyzeCatalog(input = {}, options = {}) {
     hasImage: imageList.length > 0,
     hasAudio: Boolean(audioInput),
     voiceText,
+    stallType: input.stallType || input.stall_type || null,
+    vendorLanguage: input.vendorLanguage || input.vendor_language || input.language || 'English',
+    stationName: input.stationName || input.station_name || null,
     existingCatalog: input.existingCatalog,
-    vendorCorrections: input.vendorCorrections,
-    language: input.language
+    vendorCorrections: input.vendorCorrections
   });
 
   return generateStructuredJson(
@@ -548,51 +558,56 @@ export async function analyzeCatalog(input = {}, options = {}) {
 }
 
 /**
- * Flow 2 (`POST /plan`):
- * Generate time-slot-based stock recommendations from catalog, stall type, and rush profile.
+ * Flow 2 (`POST /plan` -> `generate_stock_plan` -> `generateStockPlan`):
+ * Generate time-block stock recommendations from catalog, stall type, and rush profile.
  *
  * @param {object} input
- * @param {Array<object>|object} input.catalog - Product list or full catalog object
- * @param {string} [input.stallType]
- * @param {object} input.rushProfile
- * @param {object|null} [input.currentStock]
- * @param {object|string|null} [input.constraints]
- * @param {string} [input.language]
  * @param {object} [options]
  */
-export async function generateStockPlan(input = {}, options = {}) {
+async function generateStockPlan(input = {}, options = {}) {
   const products = Array.isArray(input.catalog)
     ? input.catalog
     : Array.isArray(input.products)
       ? input.products
-      : Array.isArray(input.catalog?.products)
-        ? input.catalog.products
-        : null;
+      : Array.isArray(input.catalog?.catalog)
+        ? input.catalog.catalog
+        : Array.isArray(input.catalog?.products)
+          ? input.catalog.products
+          : null;
 
   if (!products || products.length === 0) {
     throw new GeminiError('Stock plan generation requires a non-empty product catalog.', {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
-  if (!input.rushProfile || typeof input.rushProfile !== 'object') {
-    throw new GeminiError('Stock plan generation requires a rushProfile object.', {
+  const rushProfile = input.rush_profile || input.rushProfile;
+  if (!rushProfile || typeof rushProfile !== 'object') {
+    throw new GeminiError('Stock plan generation requires a rush_profile object.', {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
+
+  const stallType = input.stall_type || input.stallType || input.catalog?.stall_type || 'general';
+  const rushSource = input.rush_source || input.rushSource || 'fallback_rush_profile';
+  const vendorBusyWindow = input.vendor_busy_window || input.vendorBusyWindow || null;
+  const stationName = input.station_name || input.stationName || null;
 
   const { systemInstruction, userPrompt } = buildPlanPrompt({
     catalog: products,
-    stallType: input.stallType || input.catalog?.stall_type_guess || 'street_stall',
-    rushProfile: input.rushProfile,
+    stall_type: stallType,
+    rush_profile: rushProfile,
+    rush_source: rushSource,
+    vendor_busy_window: vendorBusyWindow,
+    station_name: stationName,
     currentStock: input.currentStock ?? null,
     constraints: input.constraints ?? null,
-    language: input.language || 'en'
+    language: input.vendor_language || input.vendorLanguage || input.language || 'English'
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -601,35 +616,50 @@ export async function generateStockPlan(input = {}, options = {}) {
     },
     options
   );
+
+  return {
+    ...validated,
+    stall_type: validated.stall_type || stallType,
+    rush_source: rushSource,
+    ...(vendorBusyWindow ? { vendor_busy_window: vendorBusyWindow } : {}),
+    is_estimate: true
+  };
 }
 
 /**
- * Flow 3 (`POST /offers`):
- * Generate time-slot promotional offers and Marathi/Hindi copy from a stock plan.
+ * Flow 3 (`POST /offers` -> `create_offer` -> `generateOffers`):
+ * Generate time-window promotional offers with Marathi/Hindi/English copy from a stock plan.
  *
  * @param {object} input
- * @param {object} input.plan
- * @param {Array<object>|object|null} [input.catalog]
- * @param {string} [input.stallType]
- * @param {string} [input.preferredLanguage]
  * @param {object} [options]
  */
-export async function generatePromotionalOffers(input = {}, options = {}) {
-  if (!input.plan || !Array.isArray(input.plan.time_slots) || input.plan.time_slots.length === 0) {
-    throw new GeminiError('Offer generation requires a valid plan with time_slots.', {
+async function generateOffers(input = {}, options = {}) {
+  const plan = input.plan;
+  const hasBlocks =
+    plan &&
+    ((Array.isArray(plan.time_blocks) && plan.time_blocks.length > 0) ||
+      (Array.isArray(plan.time_slots) && plan.time_slots.length > 0));
+
+  if (!hasBlocks) {
+    throw new GeminiError('Offer generation requires a valid plan with time_blocks.', {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
+  const vendorLanguage =
+    input.vendor_language || input.vendorLanguage || input.preferredLanguage || 'English';
+  const stallType = input.stall_type || input.stallType || plan.stall_type || 'general';
+
   const { systemInstruction, userPrompt } = buildOffersPrompt({
-    plan: input.plan,
+    plan,
+    vendor_language: vendorLanguage,
     catalog: input.catalog ?? null,
-    stallType: input.stallType || input.plan.stall_type || '',
-    preferredLanguage: input.preferredLanguage || 'bilingual'
+    stall_type: stallType,
+    vendor_busy_window: input.vendor_busy_window || plan.vendor_busy_window || null
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -638,53 +668,62 @@ export async function generatePromotionalOffers(input = {}, options = {}) {
     },
     options
   );
+
+  return {
+    ...validated,
+    vendor_language: vendorLanguage,
+    stall_type: stallType,
+    is_estimate: true
+  };
 }
 
 /**
- * Flow 4 (`POST /update`):
- * Process day-end Marathi/Hindi/English vendor feedback and suggest plan updates.
+ * Flow 4 (`POST /update` -> `update_plan` -> `updatePlan`):
+ * Process day-end Marathi/Hindi/English vendor feedback and return updated stock plan.
  *
  * @param {object} input
- * @param {object} input.currentPlan
- * @param {Array<object>|object|null} [input.currentCatalog]
- * @param {object|null} [input.audio] - `{ data: Buffer|string, mimeType: string }`
- * @param {string} [input.feedbackText]
- * @param {string} [input.language]
  * @param {object} [options]
  */
-export async function updatePlanFromFeedback(input = {}, options = {}) {
-  if (
-    !input.currentPlan ||
-    !Array.isArray(input.currentPlan.time_slots) ||
-    input.currentPlan.time_slots.length === 0
-  ) {
-    throw new GeminiError('Plan update requires currentPlan with time_slots.', {
+async function updatePlan(input = {}, options = {}) {
+  const existingPlan = input.plan || input.currentPlan;
+  const hasBlocks =
+    existingPlan &&
+    ((Array.isArray(existingPlan.time_blocks) && existingPlan.time_blocks.length > 0) ||
+      (Array.isArray(existingPlan.time_slots) && existingPlan.time_slots.length > 0));
+
+  if (!hasBlocks) {
+    throw new GeminiError('Plan update requires an existing plan with time_blocks.', {
       code: 'INVALID_INPUT',
-      status: 400
+      statusCode: 400
     });
   }
 
-  const audioInput = input.audio || null;
+  const audioInput = input.audioBuffer
+    ? { data: input.audioBuffer, mimeType: input.audioMimeType || 'audio/webm' }
+    : input.audio || null;
   const feedbackText = typeof input.feedbackText === 'string' ? input.feedbackText.trim() : '';
 
   if (!audioInput && !feedbackText) {
     throw new GeminiError(
       'Plan update requires vendor feedback via audio or feedbackText.',
-      { code: 'INVALID_INPUT', status: 400 }
+      { code: 'INVALID_INPUT', statusCode: 400 }
     );
   }
 
   const mediaParts = audioInput ? [normalizeMediaPart(audioInput, 'audio')] : [];
+  const stallType = input.stall_type || input.stallType || existingPlan.stall_type || 'general';
+  const vendorLanguage = input.vendor_language || input.vendorLanguage || input.language || 'English';
 
   const { systemInstruction, userPrompt } = buildUpdatePrompt({
-    currentPlan: input.currentPlan,
-    currentCatalog: input.currentCatalog ?? null,
+    plan: existingPlan,
+    catalog: input.catalog || input.currentCatalog || null,
+    stall_type: stallType,
     feedbackText,
     hasAudio: Boolean(audioInput),
-    language: input.language || 'auto'
+    vendor_language: vendorLanguage
   });
 
-  return generateStructuredJson(
+  const validated = await generateStructuredJson(
     {
       systemInstruction,
       prompt: userPrompt,
@@ -694,20 +733,36 @@ export async function updatePlanFromFeedback(input = {}, options = {}) {
     },
     options
   );
+
+  const enrichedPlan = {
+    ...validated.plan,
+    stall_type: validated.plan.stall_type || existingPlan.stall_type || stallType,
+    rush_source: validated.plan.rush_source || existingPlan.rush_source || 'fallback_rush_profile',
+    ...(existingPlan.vendor_busy_window
+      ? { vendor_busy_window: existingPlan.vendor_busy_window }
+      : {}),
+    is_estimate: true,
+    last_feedback_applied: validated.feedback_transcript || feedbackText || 'Voice feedback processed'
+  };
+
+  return {
+    ...validated,
+    plan: enrichedPlan
+  };
 }
 
 /**
  * Convert any GeminiError / SchemaValidationError / unexpected Error into a
- * clean HTTP status code and predictable JSON error response for Express routes.
+ * clean HTTP status code and predictable JSON error response.
  *
  * @param {unknown} err
- * @returns {{ statusCode: number, body: { ok: false, error: { code: string, message: string, retryable: boolean, details: unknown } } }}
  */
-export function toHttpErrorResponse(err) {
+function toHttpErrorResponse(err) {
   if (err instanceof GeminiError) {
     return {
-      statusCode: err.status,
+      statusCode: err.statusCode,
       body: {
+        success: false,
         ok: false,
         error: {
           code: err.code,
@@ -721,8 +776,9 @@ export function toHttpErrorResponse(err) {
 
   if (err instanceof SchemaValidationError) {
     return {
-      statusCode: 502,
+      statusCode: err.statusCode,
       body: {
+        success: false,
         ok: false,
         error: {
           code: err.code,
@@ -737,6 +793,7 @@ export function toHttpErrorResponse(err) {
   return {
     statusCode: 500,
     body: {
+      success: false,
       ok: false,
       error: {
         code: 'INTERNAL_ERROR',
@@ -747,3 +804,20 @@ export function toHttpErrorResponse(err) {
     }
   };
 }
+
+module.exports = {
+  GeminiError,
+  getGeminiConfig,
+  normalizeMediaPart,
+  generateStructuredJson,
+  // Primary exports matching Developer B's `server.js` & `src/tools.js`
+  extractCatalog,
+  generateStockPlan,
+  generateOffers,
+  updatePlan,
+  // Convenience aliases
+  analyzeCatalog: extractCatalog,
+  generatePromotionalOffers: generateOffers,
+  updatePlanFromFeedback: updatePlan,
+  toHttpErrorResponse
+};
