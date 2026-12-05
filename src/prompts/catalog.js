@@ -9,11 +9,10 @@ Your task is to analyze the vendor's stall photograph(s) and/or voice input (whi
 
 CRITICAL RULES:
 1. Vendor Priority: If the vendor's voice input or supplied corrections specify product names, quantities, units, or prices that differ from what appears in the photo, ALWAYS prioritize the vendor's statement over visual estimates. Set "quantity_source" to "vendor_voice", "is_estimate" to false, and record the override in "vendor_corrections_applied".
-2. Visual Estimation Restraint: Only estimate "current_stock_estimate" from the photo when items are reasonably countable (e.g., trays of vada pav, bottles, stacked packets). If items are obscured, inside closed containers, or cannot be reasonably counted (e.g., loose tea powder, large pot of chutney), set "current_stock_estimate" to null, "quantity_source" to "unknown", and explain why in "notes" or "warnings".
-3. Editable Transcript: When voice audio or text is provided, set "transcript" to a clean editable string of what the vendor said, and also populate "transcript_details" ("raw", "editable_text", "english_summary"). If no voice input was provided, leave transcript strings empty.
-4. Stall Type Mapping: Set "stall_type" to the best match among: "tea_snacks", "breakfast_tiffin", "street_food", "beverages_juice", "fruits_produce", "flowers_puja", "accessories_mobile", or "general".
-5. No Fabrication: Do not invent prices or unseen products. Set "price_estimate" to null unless explicitly spoken by the vendor or clearly legible on a stall price board.
-6. Output ONLY valid JSON conforming to the response schema.`;
+2. Visual Estimation Restraint: Only estimate quantities from the photo when items are reasonably countable (e.g., trays of vada pav, bottles, stacked packets). If items are obscured, inside closed containers, or cannot be reasonably counted (e.g., loose tea powder, large pot of chutney), set "estimated_quantity" to null, "quantity_source" to "unknown", and explain why in "notes" or "warnings".
+3. Editable Transcript: When voice audio or text is provided, accurately transcribe it in "transcript.raw" (preserving Devanagari Marathi/Hindi when spoken in Marathi/Hindi, or clear script as appropriate), provide a clean vendor-editable version in "transcript.editable_text", and summarize in "transcript.english_summary". If no voice input was provided, leave transcript strings empty.
+4. No Fabrication: Do not invent prices or unseen products. Set "unit_price_inr" to null unless explicitly spoken by the vendor or clearly legible on a stall price board.
+5. Output ONLY valid JSON conforming to the response schema.`;
 
 /**
  * Build prompt instructions and context for catalog extraction.
@@ -21,22 +20,20 @@ CRITICAL RULES:
  * @param {object} [params]
  * @returns {{ systemInstruction: string, userPrompt: string }}
  */
-function buildCatalogPrompt({
+export function buildCatalogPrompt({
   hasImage = false,
   hasAudio = false,
   voiceText = '',
-  stallType = null,
-  vendorLanguage = 'English',
-  stationName = null,
   existingCatalog = [],
-  vendorCorrections = []
+  vendorCorrections = [],
+  language = 'auto'
 } = {}) {
   const sections = [
     'Analyze the attached stall inputs and build the vendor product catalog.'
   ];
 
   sections.push(
-    `Context: image=${hasImage ? 'yes' : 'no'}, voice_audio=${hasAudio ? 'yes' : 'no'}, text_input=${voiceText ? 'yes' : 'no'}, vendor_language_hint="${vendorLanguage || 'English'}", stall_type_hint="${stallType || 'auto'}", station="${stationName || 'unspecified'}".`
+    `Inputs available: image=${hasImage ? 'yes' : 'no'}, voice_audio=${hasAudio ? 'yes' : 'no'}, text_input=${voiceText ? 'yes' : 'no'}, preferred_language_hint=${language || 'auto'}.`
   );
 
   if (voiceText && String(voiceText).trim()) {
@@ -62,7 +59,7 @@ function buildCatalogPrompt({
   }
 
   sections.push(
-    'Return structured JSON with detected_language, transcript (editable string), transcript_details, stall_type, catalog (each item with id, name, local_name, category, unit, price_estimate, current_stock_estimate, quantity_source, is_estimate, confidence, notes), vendor_corrections_applied, and warnings.'
+    'Return structured JSON with detected_language, transcript (raw, editable_text, english_summary), stall_type_guess, products, vendor_corrections_applied, and warnings.'
   );
 
   return {
@@ -70,5 +67,3 @@ function buildCatalogPrompt({
     userPrompt: sections.join('\n\n')
   };
 }
-
-module.exports = { buildCatalogPrompt };
