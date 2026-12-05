@@ -1517,7 +1517,14 @@
                         <button type="button" class="qty-btn" data-cat-dec="${idx}" aria-label="Decrease ${escapeHtml(item.name)}">
                           ${ICONS.minus}
                         </button>
-                        <span class="qty-value">${escapeHtml(item.est_stock)}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          class="qty-value-input"
+                          data-cat-input="${idx}"
+                          value="${escapeHtml(item.est_stock)}"
+                          aria-label="${escapeHtml(item.name)} quantity input"
+                        />
                         <button type="button" class="qty-btn" data-cat-inc="${idx}" aria-label="Increase ${escapeHtml(item.name)}">
                           ${ICONS.plus}
                         </button>
@@ -1627,7 +1634,14 @@
                                   <button type="button" class="qty-btn" data-slot-dec="${sIdx}:${iIdx}" aria-label="Decrease ${escapeHtml(st.item)}">
                                     ${ICONS.minus}
                                   </button>
-                                  <span class="qty-value">${escapeHtml(st.qty)}</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    class="qty-value-input"
+                                    data-slot-input="${sIdx}:${iIdx}"
+                                    value="${escapeHtml(st.qty)}"
+                                    aria-label="${escapeHtml(st.item)} planned quantity"
+                                  />
                                   <button type="button" class="qty-btn" data-slot-inc="${sIdx}:${iIdx}" aria-label="Increase ${escapeHtml(st.item)}">
                                     ${ICONS.plus}
                                   </button>
@@ -1992,6 +2006,16 @@
       });
     });
 
+    document.querySelectorAll('[data-cat-input]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const idx = Number(inp.getAttribute('data-cat-input'));
+        if (state.catalog && state.catalog.items[idx]) {
+          state.catalog.items[idx].est_stock = Math.max(0, Number(inp.value) || 0);
+          render();
+        }
+      });
+    });
+
     const addForm = document.getElementById('form-add-item');
     if (addForm) {
       addForm.addEventListener('submit', (e) => {
@@ -2043,6 +2067,17 @@
         const entry = state.plan?.slots?.[sIdx]?.stock?.[iIdx];
         if (entry) {
           entry.qty = Math.max(0, entry.qty - 5);
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-slot-input]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const [sIdx, iIdx] = inp.getAttribute('data-slot-input').split(':').map(Number);
+        const entry = state.plan?.slots?.[sIdx]?.stock?.[iIdx];
+        if (entry) {
+          entry.qty = Math.max(0, Number(inp.value) || 0);
           render();
         }
       });

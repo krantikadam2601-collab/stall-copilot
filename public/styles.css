@@ -611,6 +611,25 @@ h1, h2, h3, h4, .hand-title {
   transform: scale(0.96);
 }
 
+.qty-value-input {
+  width: 58px;
+  min-height: var(--tap-min);
+  text-align: center;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent-green);
+  background: var(--surface-cream);
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  padding: 0 0.25rem;
+}
+
+.qty-value-input:focus {
+  outline: 3px solid var(--accent-orange);
+  outline-offset: 1px;
+}
+
 .qty-value {
   min-width: 48px;
   text-align: center;
