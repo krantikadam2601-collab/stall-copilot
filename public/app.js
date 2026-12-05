@@ -743,94 +743,190 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. STEP 1 ACTIONS (Demo-mode simulation; real API wired in Step 3)
+     7. REAL API INTEGRATION WITH FRIENDLY FALLBACK & ERROR HANDLING
      ------------------------------------------------------------------------ */
+  async function apiFetch(url, options) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      if (!response.ok) {
+        throw new Error('HTTP_' + response.status);
+      }
+      return await response.json();
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  function applyCatalogSuccess(data, isDemo) {
+    state.catalog = data;
+    state.isDemoMode = isDemo;
+    if (data.transcript && !state.transcript.trim()) {
+      state.transcript = data.transcript;
+    }
+    if (!state.photoPreviewUrl) {
+      state.photoPreviewUrl = './demo/sample-stall.svg';
+    }
+    const count = Array.isArray(data.items) ? data.items.length : 0;
+    appendActivityLog(`Detected ${count} products.`);
+  }
+
+  function applyPlanSuccess(data, isDemo) {
+    state.plan = data;
+    state.isDemoMode = isDemo;
+    const count = Array.isArray(data.slots) ? data.slots.length : 0;
+    appendActivityLog(`Created a stock plan for ${count} time slots.`);
+  }
+
+  function applyOffersSuccess(data, isDemo) {
+    state.offers = data;
+    state.isDemoMode = isDemo;
+    const count = Array.isArray(data.offers) ? data.offers.length : 0;
+    appendActivityLog(`Generated ${count} promotional offers.`);
+  }
+
+  function applyEveningSuccess(data, isDemo) {
+    state.eveningUpdate = data;
+    state.isDemoMode = isDemo;
+    if (data.vendor_busy_window) {
+      state.vendorBusyWindow = data.vendor_busy_window;
+    }
+    if (!state.plan) {
+      state.plan = clone(DEMO_DATA.plan);
+    }
+    if (Array.isArray(data.plan_changes) && data.plan_changes.length && state.plan.slots) {
+      const eveningSlot = state.plan.slots.find((s) => s.intensity === 'busy' && String(s.time).startsWith('17'));
+      if (eveningSlot && Array.isArray(eveningSlot.stock)) {
+        data.plan_changes.forEach((chg) => {
+          const match = String(chg.change || '').match(/([+-]?\d+)/);
+          const delta = match ? Number(match[1]) : 0;
+          if (!delta) return;
+          const targetItem = eveningSlot.stock.find(
+            (st) => st.item.toLowerCase() === String(chg.item || '').toLowerCase()
+          );
+          if (targetItem) {
+            targetItem.qty = Math.max(0, targetItem.qty + delta);
+          }
+        });
+      }
+    }
+    appendActivityLog('Updated tomorrow plan from evening feedback.');
+  }
+
   async function runDetectCatalog() {
+    clearBanner();
     showLoading('loadingCatalog');
     try {
-      await delay(950);
-      const base = clone(DEMO_DATA.catalog);
-      if (state.transcript.trim()) {
-        base.transcript = state.transcript.trim();
-      } else {
-        state.transcript = base.transcript;
+      const formData = new FormData();
+      if (state.photoFile) formData.append('photo', state.photoFile);
+      if (state.audioBlob) formData.append('audio', state.audioBlob, 'voice.webm');
+      if (state.transcript.trim()) formData.append('transcript', state.transcript.trim());
+
+      const data = await apiFetch('/catalog', { method: 'POST', body: formData });
+      if (!data || !Array.isArray(data.items)) {
+        throw new Error('INVALID_CATALOG_RESPONSE');
       }
-      state.catalog = base;
-      state.isDemoMode = true;
-      if (!state.photoPreviewUrl) {
-        state.photoPreviewUrl = './demo/sample-stall.svg';
-      }
-      appendActivityLog(`Detected ${base.items.length} products.`);
+      applyCatalogSuccess(data, false);
       render();
       showToast(t('catalogReadyToast'));
+    } catch (_) {
+      const fallback = clone(DEMO_DATA.catalog);
+      if (state.transcript.trim()) fallback.transcript = state.transcript.trim();
+      applyCatalogSuccess(fallback, true);
+      render();
+      showErrorBanner(t('serverErrorFriendly'), true);
     } finally {
       hideLoading();
     }
   }
 
   async function runGeneratePlan() {
+    clearBanner();
     showLoading('loadingPlan');
     try {
-      await delay(950);
-      const plan = clone(DEMO_DATA.plan);
-      if (state.catalog && state.catalog.stall_type) {
-        plan.stall_type = state.catalog.stall_type;
-      }
+      const payload = {
+        stall_type: state.catalog?.stall_type || DEMO_DATA.catalog.stall_type
+      };
       if (state.vendorBusyWindow.trim()) {
-        plan.rush_source = 'vendor';
+        payload.vendor_busy_window = state.vendorBusyWindow.trim();
       }
-      state.plan = plan;
-      state.isDemoMode = true;
-      appendActivityLog(`Created a stock plan for ${plan.slots.length} time slots.`);
+      const data = await apiFetch('/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!data || !Array.isArray(data.slots)) {
+        throw new Error('INVALID_PLAN_RESPONSE');
+      }
+      applyPlanSuccess(data, false);
       navigate('plan');
       showToast(t('planReadyToast'));
+    } catch (_) {
+      const fallback = clone(DEMO_DATA.plan);
+      if (state.catalog?.stall_type) fallback.stall_type = state.catalog.stall_type;
+      if (state.vendorBusyWindow.trim()) fallback.rush_source = 'vendor';
+      applyPlanSuccess(fallback, true);
+      navigate('plan');
+      showErrorBanner(t('serverErrorFriendly'), true);
     } finally {
       hideLoading();
     }
   }
 
   async function runGenerateOffers() {
+    clearBanner();
     showLoading('loadingOffers');
     try {
-      await delay(900);
-      state.offers = clone(DEMO_DATA.offers);
-      state.isDemoMode = true;
-      appendActivityLog(`Generated ${state.offers.offers.length} promotional offers.`);
+      const planPayload = state.plan || clone(DEMO_DATA.plan);
+      const data = await apiFetch('/offers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(planPayload)
+      });
+      if (!data || !Array.isArray(data.offers)) {
+        throw new Error('INVALID_OFFERS_RESPONSE');
+      }
+      applyOffersSuccess(data, false);
       navigate('offers');
       showToast(t('offersReadyToast'));
+    } catch (_) {
+      applyOffersSuccess(clone(DEMO_DATA.offers), true);
+      navigate('offers');
+      showErrorBanner(t('serverErrorFriendly'), true);
     } finally {
       hideLoading();
     }
   }
 
   async function runEveningUpdate() {
+    clearBanner();
     showLoading('loadingEvening');
     try {
-      await delay(950);
-      const update = clone(DEMO_DATA.evening_update);
-      if (state.eveningTranscript.trim()) {
-        update.transcript = state.eveningTranscript.trim();
-      } else {
-        state.eveningTranscript = update.transcript;
+      const formData = new FormData();
+      if (state.eveningAudioBlob) {
+        formData.append('audio', state.eveningAudioBlob, 'evening.webm');
       }
-      state.eveningUpdate = update;
+      const textFeedback = state.eveningTranscript.trim() || DEMO_DATA.evening_update.transcript;
+      formData.append('text', textFeedback);
 
-      if (!state.plan) {
-        state.plan = clone(DEMO_DATA.plan);
+      const data = await apiFetch('/update', { method: 'POST', body: formData });
+      if (!data || !Array.isArray(data.plan_changes)) {
+        throw new Error('INVALID_UPDATE_RESPONSE');
       }
-      // Apply adjustments visually onto existing plan
-      const eveningSlot = state.plan.slots.find((s) => s.intensity === 'busy' && s.time.startsWith('17'));
-      if (eveningSlot) {
-        eveningSlot.stock = eveningSlot.stock.map((entry) => {
-          if (entry.item === 'Vada Pav') return { ...entry, qty: entry.qty + 20 };
-          if (entry.item === 'Samosa') return { ...entry, qty: entry.qty + 15 };
-          return entry;
-        });
-      }
-      state.isDemoMode = true;
-      appendActivityLog('Updated tomorrow plan from evening feedback.');
+      applyEveningSuccess(data, false);
       render();
       showToast(t('eveningUpdatedToast'));
+    } catch (_) {
+      const fallback = clone(DEMO_DATA.evening_update);
+      if (state.eveningTranscript.trim()) {
+        fallback.transcript = state.eveningTranscript.trim();
+      } else {
+        state.eveningTranscript = fallback.transcript;
+      }
+      applyEveningSuccess(fallback, true);
+      render();
+      showErrorBanner(t('serverErrorFriendly'), true);
     } finally {
       hideLoading();
     }
