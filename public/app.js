@@ -1,0 +1,1355 @@
+/* ==========================================================================
+   FOOTFALL-SYNCED STALL COPILOT — Frontend Application
+   Developer C — Vanilla JS (Zero build tools, fast & lightweight)
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------------
+     1. DEMO DATA CONSTANT (Works offline / with server stopped)
+     ------------------------------------------------------------------------ */
+  const DEMO_DATA = {
+    catalog: {
+      stall_type: 'Chai & Snacks Stall',
+      language: 'mr',
+      transcript:
+        'माझ्या स्टॉलवर गरम मसाला चहा १५ रुपयांना, बन मस्का २५ रुपयांना, गरमागरम समोसा २० रुपयांना आणि वडापाव २० रुपयांना मिळतो. सोबत कांदा पोहे आणि कांदा भजी पण आहेत.',
+      items: [
+        { name: 'Masala Chai', price_inr: 15, category: 'Beverage', est_stock: 120 },
+        { name: 'Bun Maska', price_inr: 25, category: 'Bakery', est_stock: 45 },
+        { name: 'Samosa', price_inr: 20, category: 'Hot Snack', est_stock: 80 },
+        { name: 'Vada Pav', price_inr: 20, category: 'Hot Snack', est_stock: 90 },
+        { name: 'Kanda Poha', price_inr: 25, category: 'Breakfast', est_stock: 40 },
+        { name: 'Kanda Bhaji', price_inr: 30, category: 'Evening Snack', est_stock: 35 }
+      ]
+    },
+    plan: {
+      stall_type: 'Chai & Snacks Stall',
+      rush_source: 'timetable',
+      slots: [
+        {
+          time: '07:30 - 10:30',
+          label: 'Morning Office Rush',
+          intensity: 'busy',
+          stock: [
+            { item: 'Masala Chai', qty: 55 },
+            { item: 'Kanda Poha', qty: 35 },
+            { item: 'Bun Maska', qty: 30 },
+            { item: 'Vada Pav', qty: 25 }
+          ],
+          action: 'Metro trains arrive every 6 mins after 8:15 AM. Keep kettle hot and pack poha cups early.'
+        },
+        {
+          time: '11:30 - 15:30',
+          label: 'Midday Slow Window',
+          intensity: 'slow',
+          stock: [
+            { item: 'Masala Chai', qty: 20 },
+            { item: 'Samosa', qty: 15 },
+            { item: 'Vada Pav', qty: 15 }
+          ],
+          action: 'Train frequency drops to 12 mins. Fry small batches and promote afternoon chai-samosa combo.'
+        },
+        {
+          time: '17:00 - 20:30',
+          label: 'Evening Return Peak',
+          intensity: 'busy',
+          stock: [
+            { item: 'Masala Chai', qty: 45 },
+            { item: 'Samosa', qty: 55 },
+            { item: 'Vada Pav', qty: 55 },
+            { item: 'Kanda Bhaji', qty: 35 }
+          ],
+          action: 'Heavy exit footfall from 5:30 PM. Keep fresh samosa and vada pav ready before every train exit.'
+        },
+        {
+          time: '20:30 - 22:00',
+          label: 'Late Closing Wind-down',
+          intensity: 'slow',
+          stock: [
+            { item: 'Masala Chai', qty: 15 },
+            { item: 'Bun Maska', qty: 10 },
+            { item: 'Samosa', qty: 10 }
+          ],
+          action: 'Clear remaining snacks with a closing offer; stop new frying after 9:15 PM.'
+        }
+      ]
+    },
+    offers: {
+      offers: [
+        {
+          slot: '07:30 - 10:30',
+          item: 'Masala Chai + Bun Maska',
+          text_mr: 'सकाळची घाई? गरमागरम मसाला चहा + बन मस्का फक्त ₹३५ मध्ये! मेट्रोच्या आधी झटपट नाश्ता.',
+          text_hi: 'सुबह की जल्दी? गरमागरम मसाला चाय + बन मस्का सिर्फ ₹३५ में! मेट्रो से पहले झटपट नाश्ता।',
+          board_line: 'CHAI + BUN MASKA ₹35'
+        },
+        {
+          slot: '11:30 - 15:30',
+          item: 'Samosa',
+          text_mr: 'दुपारची खास ऑफर! २ कुरकुरीत समोसे घ्या आणि चहावर ₹५ सूट मिळवा.',
+          text_hi: 'दोपहर का खास ऑफर! २ कुरकुरे समोसे लें और चाय पर ₹५ की छूट पाएं।',
+          board_line: '2 SAMOSA + CHAI = SAVE ₹5'
+        },
+        {
+          slot: '17:00 - 20:30',
+          item: 'Vada Pav + Masala Chai',
+          text_mr: 'संध्याकाळचा मेट्रो स्पेशल! गरम वडापाव आणि मसाला चहा फक्त ₹३० मध्ये.',
+          text_hi: 'शाम का मेट्रो स्पेशल! गरम वडा पाव और मसाला चाय सिर्फ ₹३० में।',
+          board_line: 'EVENING RUSH: VADA PAV + CHAI ₹30'
+        }
+      ]
+    },
+    evening_update: {
+      transcript:
+        'आज संध्याकाळी ५:३० ते ७:३० दरम्यान खूप गर्दी होती. वडापाव आणि समोसा पूर्ण संपले, पण १० बन मस्का आणि थोडे पोहे शिल्लक राहिले.',
+      sold_out: ['Vada Pav', 'Samosa'],
+      leftover: ['Bun Maska (10)', 'Kanda Poha (8)'],
+      vendor_busy_window: '17:30 - 19:30',
+      plan_changes: [
+        { item: 'Vada Pav', change: '+20 qty for Evening Return Peak' },
+        { item: 'Samosa', change: '+15 qty for Evening Return Peak' },
+        { item: 'Bun Maska', change: '-10 qty for Morning/Closing' }
+      ]
+    },
+    activity_log: [
+      { id: 1, text: 'Detected 6 products.', time: '07:10 AM' },
+      { id: 2, text: 'Created a stock plan for 4 time slots.', time: '07:12 AM' },
+      { id: 3, text: 'Generated 3 promotional offers.', time: '07:14 AM' },
+      { id: 4, text: 'Updated tomorrow plan from evening voice feedback.', time: '09:40 PM' }
+    ]
+  };
+
+  /* ------------------------------------------------------------------------
+     2. MULTILINGUAL STRINGS (Marathi / Hindi / English)
+     ------------------------------------------------------------------------ */
+  const I18N = {
+    mr: {
+      appName: 'स्टॉल कोपायलट',
+      appTagline: 'मेट्रो गर्दीनुसार स्टॉल मदत',
+      demoBadge: 'डेमो डेटा',
+      demoModeBtn: 'डेमो मोड',
+      navSetup: 'सेटअप',
+      navPlan: 'प्लॅन',
+      navOffers: 'ऑफर्स',
+      navEvening: 'संध्याकाळ',
+      loadingDefault: 'तुमचा स्टॉल प्लॅन तयार होत आहे...',
+      loadingDemo: 'डेमो डेटा लोड होत आहे...',
+      loadingCatalog: 'फोटो आणि आवाज तपासत आहे...',
+      loadingPlan: 'मेट्रो वेळापत्रकानुसार प्लॅन बनवत आहे...',
+      loadingOffers: 'मराठी आणि हिंदी ऑफर्स तयार होत आहेत...',
+      loadingEvening: 'तुमच्या अनुभवानुसार उद्याचा प्लॅन सुधारत आहे...',
+
+      setupTitle: 'स्टॉल आणि वस्तू सेटअप',
+      setupSubtitle: 'स्टॉलचा फोटो अपलोड करा आणि मराठी किंवा हिंदीत बोला.',
+      photoHeading: '१. स्टॉलचा फोटो निवडा',
+      photoEmpty: 'फोटो अद्याप निवडलेला नाही. कॅमेरा वापरा किंवा नमुना फोटो निवडा.',
+      btnUploadPhoto: 'फोटो निवडा',
+      btnTakePhoto: 'कॅमेरा',
+      btnSamplePhoto: 'नमुना फोटो',
+      voiceHeading: '२. स्टॉलची माहिती बोला',
+      btnStartMic: 'बोलणे सुरू करा',
+      btnStopMic: 'थांबवा',
+      transcriptLabel: 'तुमचा आवाज / मजकूर (दुरुस्त करू शकता)',
+      transcriptPlaceholder: 'उदा. माझ्याकडे चहा ₹१५, वडापाव ₹२०, समोसा ₹२० ला आहे...',
+      btnDetectCatalog: 'वस्तू ओळखा',
+      catalogueHeading: '३. ओळखलेल्या वस्तू',
+      estimateNote: 'अंदाज आहे. बदलण्यासाठी टॅप करा.',
+      btnAddItem: 'नवीन वस्तू जोडा',
+      newItemName: 'वस्तूचे नाव',
+      newItemPrice: 'किंमत (₹)',
+      newItemStock: 'साठा',
+      btnBuildPlan: 'वेळेनुसार प्लॅन बनवा',
+      emptyCatalog: 'अद्याप वस्तू नाहीत. वरून फोटो/आवाज तपासा किंवा डेमो मोड दाबा.',
+
+      planTitle: 'वेळेनुसार स्टॉक प्लॅन',
+      planSubtitle: 'मेट्रोच्या गर्दीनुसार प्रत्येक वेळेसाठी तयार केलेला अंदाज.',
+      rushSourceLabel: 'गर्दीचा आधार',
+      rushTimetable: 'मेट्रो वेळापत्रक',
+      rushProfile: 'स्टॉल प्रोफाइल',
+      rushVendor: 'तुमची दिलेली वेळ',
+      busyTag: 'जास्त गर्दी',
+      slowTag: 'कमी गर्दी',
+      vendorWindowLabel: 'तुमची खास गर्दीची वेळ (ऐच्छिक)',
+      vendorWindowPlaceholder: 'उदा. 17:30 - 19:30',
+      btnRefreshPlan: 'प्लॅन अपडेट करा',
+      btnGoOffers: 'ऑफर्स बनवा',
+      emptyPlan: 'प्लॅन तयार नाही. आधी वस्तू निवडा किंवा डेमो मोड वापरा.',
+
+      offersTitle: 'प्रमोशनल ऑफर्स',
+      offersSubtitle: 'ग्राहकांना आकर्षित करण्यासाठी बोर्डवर लिहा किंवा शेअर करा.',
+      btnRegenerateOffers: 'नवीन ऑफर्स बनवा',
+      boardPreview: 'फळ्यावर लिहिण्यासाठी',
+      labelMarathi: 'मराठी संदेश',
+      labelHindi: 'हिंदी संदेश',
+      btnCopyMr: 'मराठी कॉपी करा',
+      btnCopyHi: 'हिंदी कॉपी करा',
+      btnCopyBoard: 'बोर्ड ओळ कॉपी करा',
+      copiedToast: 'कॉपी झाले!',
+      emptyOffers: 'ऑफर्स तयार नाहीत. आधी प्लॅन बनवा किंवा डेमो मोड दाबा.',
+
+      eveningTitle: 'दिवसअखेर अपडेट (संध्याकाळ)',
+      eveningSubtitle: 'आज काय संपले आणि काय शिल्लक राहिले ते सांगा. उद्याचा प्लॅन आपोआप सुधारेल.',
+      eveningRecordHeading: 'आवाजात किंवा लिहून सांगा',
+      eveningPlaceholder: 'उदा. आज ५:३० ते ७:३० खूप गर्दी होती. वडापाव संपला, पण १० बन मस्का शिल्लक राहिले.',
+      btnUpdatePlan: 'प्लॅन अपडेट करा',
+      soldOutHeading: 'पूर्ण विकले गेले',
+      leftoverHeading: 'शिल्लक राहिले',
+      busyWindowHeading: 'नोंदवलेली गर्दीची वेळ',
+      changesHeading: 'उद्याच्या प्लॅनमध्ये बदल',
+      noneLabel: 'काही नाही',
+      micNotSupported: 'या ब्राउझरमध्ये माइक उपलब्ध नाही — खाली लिहा किंवा डेमो वापरा.',
+      demoLoadedToast: 'डेमो डेटा तयार आहे!',
+      catalogReadyToast: 'वस्तू यादी तयार झाली!',
+      planReadyToast: 'स्टॉक प्लॅन तयार झाला!',
+      offersReadyToast: 'ऑफर्स तयार झाल्या!',
+      eveningUpdatedToast: 'संध्याकाळच्या माहितीप्रमाणे प्लॅन अपडेट झाला!',
+      serverErrorFriendly: 'सर्व्हरशी संपर्क होऊ शकला नाही. डेमो डेटा दाखवत आहे.',
+      btnUseDemoData: 'डेमो डेटा वापरा'
+    },
+    hi: {
+      appName: 'स्टॉल कोपायलट',
+      appTagline: 'मेट्रो भीड़ अनुसार स्टॉल मदद',
+      demoBadge: 'डेमो डेटा',
+      demoModeBtn: 'डेमो मोड',
+      navSetup: 'सेटअप',
+      navPlan: 'प्लान',
+      navOffers: 'ऑफ़र',
+      navEvening: 'शाम अपडेट',
+      loadingDefault: 'आपका स्टॉल प्लान तैयार हो रहा है...',
+      loadingDemo: 'डेमो डेटा लोड हो रहा है...',
+      loadingCatalog: 'फ़ोटो और आवाज़ की जाँच हो रही है...',
+      loadingPlan: 'मेट्रो टाइमटेबल से प्लान बन रहा है...',
+      loadingOffers: 'मराठी और हिंदी ऑफ़र तैयार हो रहे हैं...',
+      loadingEvening: 'आपके अनुभव से कल का प्लान अपडेट हो रहा है...',
+
+      setupTitle: 'स्टॉल और सामान सेटअप',
+      setupSubtitle: 'स्टॉल की फ़ोटो चुनें और हिंदी या मराठी में बोलें।',
+      photoHeading: '१. स्टॉल की फ़ोटो चुनें',
+      photoEmpty: 'अभी कोई फ़ोटो नहीं चुनी गई। कैमरा या सैंपल फ़ोटो चुनें।',
+      btnUploadPhoto: 'फ़ोटो चुनें',
+      btnTakePhoto: 'कैमरा',
+      btnSamplePhoto: 'सैंपल फ़ोटो',
+      voiceHeading: '२. सामान की जानकारी बोलें',
+      btnStartMic: 'बोलना शुरू करें',
+      btnStopMic: 'रोकें',
+      transcriptLabel: 'आपकी आवाज़ / टेक्स्ट (बदल सकते हैं)',
+      transcriptPlaceholder: 'जैसे: मेरे पास मसाला चाय ₹15, समोसा ₹20, वड़ा पाव ₹20 है...',
+      btnDetectCatalog: 'सामान पहचानें',
+      catalogueHeading: '३. पहचाना गया सामान',
+      estimateNote: 'अनुमान है। बदलने के लिए टैप करें।',
+      btnAddItem: 'नया सामान जोड़ें',
+      newItemName: 'सामान का नाम',
+      newItemPrice: 'कीमत (₹)',
+      newItemStock: 'स्टॉक',
+      btnBuildPlan: 'टाइम प्लान बनाएं',
+      emptyCatalog: 'अभी कोई सामान नहीं है। ऊपर से पहचानें या डेमो मोड दबाएं।',
+
+      planTitle: 'समय के अनुसार स्टॉक प्लान',
+      planSubtitle: 'मेट्रो भीड़ के हिसाब से हर स्लॉट का अनुमानित स्टॉक।',
+      rushSourceLabel: 'भीड़ का आधार',
+      rushTimetable: 'मेट्रो टाइमटेबल',
+      rushProfile: 'स्टॉल प्रोफ़ाइल',
+      rushVendor: 'आपका बताया समय',
+      busyTag: 'ज़्यादा भीड़',
+      slowTag: 'कम भीड़',
+      vendorWindowLabel: 'आपका व्यस्त समय (वैकल्पिक)',
+      vendorWindowPlaceholder: 'जैसे: 17:30 - 19:30',
+      btnRefreshPlan: 'प्लान अपडेट करें',
+      btnGoOffers: 'ऑफ़र बनाएं',
+      emptyPlan: 'प्लान तैयार नहीं है। पहले सामान चुनें या डेमो मोड चलाएं।',
+
+      offersTitle: 'प्रमोशनल ऑफ़र',
+      offersSubtitle: 'ग्राहकों को आकर्षित करने के लिए बोर्ड पर लिखें या शेयर करें।',
+      btnRegenerateOffers: 'नए ऑफ़र बनाएं',
+      boardPreview: 'बोर्ड पर लिखने के लिए',
+      labelMarathi: 'मराठी संदेश',
+      labelHindi: 'हिंदी संदेश',
+      btnCopyMr: 'मराठी कॉपी करें',
+      btnCopyHi: 'हिंदी कॉपी करें',
+      btnCopyBoard: 'बोर्ड लाइन कॉपी करें',
+      copiedToast: 'कॉपी हो गया!',
+      emptyOffers: 'ऑफ़र तैयार नहीं हैं। पहले प्लान बनाएं या डेमो मोड दबाएं।',
+
+      eveningTitle: 'दिन के अंत का अपडेट (शाम)',
+      eveningSubtitle: 'आज क्या खत्म हुआ और क्या बचा बताएं। कल का प्लान अपने आप सुधर जाएगा।',
+      eveningRecordHeading: 'आवाज़ से या लिखकर बताएं',
+      eveningPlaceholder: 'जैसे: आज 5:30 से 7:30 बहुत भीड़ थी। वड़ा पाव खत्म हो गया, 10 बन मस्का बच गए।',
+      btnUpdatePlan: 'प्लान अपडेट करें',
+      soldOutHeading: 'पूरी तरह बिका',
+      leftoverHeading: 'बचा हुआ सामान',
+      busyWindowHeading: 'व्यस्त समय',
+      changesHeading: 'कल के प्लान में बदलाव',
+      noneLabel: 'कुछ नहीं',
+      micNotSupported: 'इस ब्राउज़र में माइक उपलब्ध नहीं है — नीचे लिखें या डेमो चलाएं।',
+      demoLoadedToast: 'डेमो डेटा तैयार है!',
+      catalogReadyToast: 'सामान सूची तैयार हो गई!',
+      planReadyToast: 'स्टॉक प्लान तैयार हो गया!',
+      offersReadyToast: 'ऑफ़र तैयार हो गए!',
+      eveningUpdatedToast: 'शाम के अपडेट से प्लान सुधर गया!',
+      serverErrorFriendly: 'सर्वर से संपर्क नहीं हो पाया। डेमो डेटा दिखा रहे हैं।',
+      btnUseDemoData: 'डेमो डेटा उपयोग करें'
+    },
+    en: {
+      appName: 'Stall Copilot',
+      appTagline: 'Metro Footfall AI Helper',
+      demoBadge: 'Demo data',
+      demoModeBtn: 'Demo mode',
+      navSetup: 'Setup',
+      navPlan: 'Plan',
+      navOffers: 'Offers',
+      navEvening: 'Evening',
+      loadingDefault: 'Preparing your stall plan...',
+      loadingDemo: 'Loading demo stall data...',
+      loadingCatalog: 'Reading stall photo and voice note...',
+      loadingPlan: 'Syncing with metro rush timetable...',
+      loadingOffers: 'Writing Marathi & Hindi offers...',
+      loadingEvening: 'Adjusting tomorrow plan from feedback...',
+
+      setupTitle: 'Stall & Product Setup',
+      setupSubtitle: 'Upload a stall photo and speak in Marathi or Hindi.',
+      photoHeading: '1. Stall Photo',
+      photoEmpty: 'No photo selected yet. Take a photo or try the sample stall photo.',
+      btnUploadPhoto: 'Choose Photo',
+      btnTakePhoto: 'Camera',
+      btnSamplePhoto: 'Sample Photo',
+      voiceHeading: '2. Speak Your Menu',
+      btnStartMic: 'Start Voice',
+      btnStopMic: 'Stop Voice',
+      transcriptLabel: 'Voice Transcript (tap to edit)',
+      transcriptPlaceholder: 'e.g. Masala chai 15 rupees, vada pav 20 rupees, samosa 20 rupees...',
+      btnDetectCatalog: 'Detect Products',
+      catalogueHeading: '3. Detected Products',
+      estimateNote: 'Estimate. Tap to correct.',
+      btnAddItem: 'Add Product',
+      newItemName: 'Product name',
+      newItemPrice: 'Price (₹)',
+      newItemStock: 'Est. stock',
+      btnBuildPlan: 'Generate Demand Plan',
+      emptyCatalog: 'No products yet. Upload a photo, speak, or tap Demo mode.',
+
+      planTitle: 'Time-Based Stock Plan',
+      planSubtitle: 'Recommended stock synced with metro train arrivals.',
+      rushSourceLabel: 'Rush source',
+      rushTimetable: 'Metro timetable',
+      rushProfile: 'Stall profile',
+      rushVendor: 'Vendor busy window',
+      busyTag: 'Busy Rush',
+      slowTag: 'Slow Window',
+      vendorWindowLabel: 'Your extra busy window (optional)',
+      vendorWindowPlaceholder: 'e.g. 17:30 - 19:30',
+      btnRefreshPlan: 'Refresh Plan',
+      btnGoOffers: 'Generate Offers',
+      emptyPlan: 'No plan yet. Detect products first or tap Demo mode.',
+
+      offersTitle: 'Promotional Offers',
+      offersSubtitle: 'Chalkboard lines and shareable Marathi/Hindi messages.',
+      btnRegenerateOffers: 'Regenerate Offers',
+      boardPreview: 'Chalkboard Line',
+      labelMarathi: 'Marathi Message',
+      labelHindi: 'Hindi Message',
+      btnCopyMr: 'Copy Marathi',
+      btnCopyHi: 'Copy Hindi',
+      btnCopyBoard: 'Copy Board Line',
+      copiedToast: 'Copied!',
+      emptyOffers: 'No offers yet. Build a stock plan first or tap Demo mode.',
+
+      eveningTitle: 'Day-End Update (Evening)',
+      eveningSubtitle: 'Share what sold out and what was left over to tune tomorrow.',
+      eveningRecordHeading: 'Record or Type Day-End Feedback',
+      eveningPlaceholder: 'e.g. Very busy 5:30 to 7:30 PM. Vada pav & samosa sold out, 10 bun maska left.',
+      btnUpdatePlan: 'Update Plan',
+      soldOutHeading: 'Sold Out',
+      leftoverHeading: 'Leftover',
+      busyWindowHeading: 'Recorded Busy Window',
+      changesHeading: 'Plan Adjustments',
+      noneLabel: 'None',
+      micNotSupported: 'Microphone is unavailable here — type below or use Demo mode.',
+      demoLoadedToast: 'Demo data loaded!',
+      catalogReadyToast: 'Product catalogue ready!',
+      planReadyToast: 'Demand plan created!',
+      offersReadyToast: 'Promotional offers ready!',
+      eveningUpdatedToast: 'Plan updated from evening feedback!',
+      serverErrorFriendly: 'Server not reachable. Showing demo data.',
+      btnUseDemoData: 'Use demo data'
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     3. CUSTOM HAND-DRAWN INLINE SVG ICONS (No stock icons)
+     ------------------------------------------------------------------------ */
+  const ICONS = {
+    chai: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5Z"/><path d="M16 11h2.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 6c0-1.5 1-2 1-3.5"/><path d="M12 6c0-1.5 1-2 1-3.5"/><path d="M4 21h13"/></svg>`,
+    camera: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H9l1.5-2h3L15 6h2.5A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>`,
+    photo: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>`,
+    mic: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/></svg>`,
+    stop: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>`,
+    spark: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 14.2 9.2 20.5 11.5 14.2 13.8 12 20 9.8 13.8 3.5 11.5 9.8 9.2 12 3Z"/></svg>`,
+    plan: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>`,
+    offers: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5V5.5A1.5 1.5 0 0 1 5.5 4h5l8.8 8.8a2 2 0 0 1 0 2.8l-3.7 3.7a2 2 0 0 1-2.8 0L4 10.5Z"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/></svg>`,
+    evening: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5c0-.6.1-1.2.3-1.8A7 7 0 1 0 19.3 14.2c-.6.2-1.2.3-1.8.3Z"/></svg>`,
+    copy: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`,
+    plus: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+    minus: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>`,
+    play: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 5.5 18.5 12 7 18.5V5.5Z" fill="currentColor"/></svg>`,
+    train: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M9 17l-2 3M15 17l2 3"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>`,
+    edit: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5.5 18.5 8.5 8 19H5v-3L15.5 5.5Z"/></svg>`,
+    check: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`
+  };
+
+  /* ------------------------------------------------------------------------
+     4. APPLICATION STATE
+     ------------------------------------------------------------------------ */
+  const state = {
+    lang: 'mr',
+    route: 'setup',
+    isDemoMode: false,
+    photoPreviewUrl: '',
+    photoFile: null,
+    audioBlob: null,
+    transcript: '',
+    eveningAudioBlob: null,
+    eveningTranscript: '',
+    vendorBusyWindow: '',
+    recordingTarget: null, // 'setup' | 'evening' | null
+    catalog: null,
+    plan: null,
+    offers: null,
+    eveningUpdate: null,
+    activityLog: []
+  };
+
+  let activeRecorder = null;
+  let activeRecognition = null;
+  let toastTimer = null;
+
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /* ------------------------------------------------------------------------
+     5. UI HELPERS (Loading, Toast, Banners, Icons)
+     ------------------------------------------------------------------------ */
+  function showLoading(messageKey) {
+    const overlay = document.getElementById('loading-overlay');
+    const textEl = document.getElementById('loading-text');
+    if (textEl) textEl.textContent = t(messageKey || 'loadingDefault');
+    if (overlay) overlay.hidden = false;
+  }
+
+  function hideLoading() {
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2600);
+  }
+
+  function clearBanner() {
+    const region = document.getElementById('banner-region');
+    if (region) region.innerHTML = '';
+  }
+
+  function showErrorBanner(message, includeDemoBtn) {
+    const region = document.getElementById('banner-region');
+    if (!region) return;
+    region.innerHTML = `
+      <div class="alert-banner" role="alert">
+        <span>${escapeHtml(message)}</span>
+        ${
+          includeDemoBtn
+            ? `<button type="button" class="btn btn-primary" id="banner-demo-btn">
+                 <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
+                 <span>${escapeHtml(t('btnUseDemoData'))}</span>
+               </button>`
+            : ''
+        }
+      </div>
+    `;
+    const btn = document.getElementById('banner-demo-btn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        clearBanner();
+        activateDemoMode();
+      });
+    }
+  }
+
+  function updateHeaderStaticUI() {
+    document.documentElement.lang = state.lang;
+    const badge = document.getElementById('demo-badge');
+    if (badge) badge.hidden = !state.isDemoMode;
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      const active = btn.getAttribute('data-lang') === state.lang;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('.nav-pill').forEach((pill) => {
+      const active = pill.getAttribute('data-route') === state.route;
+      pill.classList.toggle('active', active);
+    });
+  }
+
+  function hydrateStaticIcons() {
+    const brandSlot = document.getElementById('brand-icon-slot');
+    if (brandSlot) brandSlot.innerHTML = ICONS.chai;
+
+    const demoSlot = document.getElementById('icon-demo-quick');
+    if (demoSlot) demoSlot.innerHTML = ICONS.play;
+
+    const cupSlot = document.getElementById('loading-cup-icon');
+    if (cupSlot) cupSlot.innerHTML = ICONS.chai;
+
+    const navMap = {
+      setup: ICONS.camera,
+      plan: ICONS.plan,
+      offers: ICONS.offers,
+      evening: ICONS.evening
+    };
+    document.querySelectorAll('[data-nav-icon]').forEach((el) => {
+      const key = el.getAttribute('data-nav-icon');
+      if (navMap[key]) el.innerHTML = navMap[key];
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     6. DEMO MODE LOADER & VOICE RECORDER HELPER
+     ------------------------------------------------------------------------ */
+  async function activateDemoMode() {
+    clearBanner();
+    showLoading('loadingDemo');
+    try {
+      await delay(950);
+      state.isDemoMode = true;
+      state.photoPreviewUrl = './demo/sample-stall.svg';
+      state.catalog = clone(DEMO_DATA.catalog);
+      state.transcript = state.catalog.transcript;
+      state.plan = clone(DEMO_DATA.plan);
+      state.offers = clone(DEMO_DATA.offers);
+      state.eveningUpdate = clone(DEMO_DATA.evening_update);
+      state.eveningTranscript = state.eveningUpdate.transcript;
+      state.vendorBusyWindow = state.eveningUpdate.vendor_busy_window;
+      state.activityLog = clone(DEMO_DATA.activity_log);
+      render();
+      showToast(t('demoLoadedToast'));
+    } finally {
+      hideLoading();
+    }
+  }
+
+  function stopVoiceRecording() {
+    if (activeRecorder && activeRecorder.state !== 'inactive') {
+      try {
+        activeRecorder.stop();
+      } catch (_) {}
+    }
+    if (activeRecognition) {
+      try {
+        activeRecognition.stop();
+      } catch (_) {}
+    }
+    activeRecorder = null;
+    activeRecognition = null;
+    state.recordingTarget = null;
+    render();
+  }
+
+  async function startVoiceRecording(target) {
+    if (state.recordingTarget === target) {
+      stopVoiceRecording();
+      return;
+    }
+    if (state.recordingTarget) {
+      stopVoiceRecording();
+    }
+
+    state.recordingTarget = target;
+    render();
+
+    // Try Web Speech API for live transcript if available
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      try {
+        const rec = new SpeechRec();
+        rec.lang = state.lang === 'hi' ? 'hi-IN' : state.lang === 'en' ? 'en-IN' : 'mr-IN';
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.onresult = (evt) => {
+          let combined = '';
+          for (let i = 0; i < evt.results.length; i++) {
+            combined += evt.results[i][0].transcript + ' ';
+          }
+          const clean = combined.trim();
+          if (target === 'setup') state.transcript = clean;
+          if (target === 'evening') state.eveningTranscript = clean;
+          const ta = document.getElementById(target === 'setup' ? 'setup-transcript' : 'evening-transcript');
+          if (ta) ta.value = clean;
+        };
+        rec.onerror = () => {};
+        rec.start();
+        activeRecognition = rec;
+      } catch (_) {}
+    }
+
+    // Try MediaRecorder for real audio capture
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        const recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((track) => track.stop());
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (target === 'setup') state.audioBlob = blob;
+          if (target === 'evening') state.eveningAudioBlob = blob;
+        };
+        recorder.start();
+        activeRecorder = recorder;
+        return;
+      } catch (_) {
+        // Fall back gracefully below
+      }
+    }
+
+    // Fallback when mic is unavailable (e.g., desktop without mic or demo)
+    showToast(t('micNotSupported'));
+  }
+
+  /* ------------------------------------------------------------------------
+     7. STEP 1 ACTIONS (Demo-mode simulation; real API wired in Step 3)
+     ------------------------------------------------------------------------ */
+  async function runDetectCatalog() {
+    showLoading('loadingCatalog');
+    try {
+      await delay(950);
+      const base = clone(DEMO_DATA.catalog);
+      if (state.transcript.trim()) {
+        base.transcript = state.transcript.trim();
+      } else {
+        state.transcript = base.transcript;
+      }
+      state.catalog = base;
+      state.isDemoMode = true;
+      if (!state.photoPreviewUrl) {
+        state.photoPreviewUrl = './demo/sample-stall.svg';
+      }
+      render();
+      showToast(t('catalogReadyToast'));
+    } finally {
+      hideLoading();
+    }
+  }
+
+  async function runGeneratePlan() {
+    showLoading('loadingPlan');
+    try {
+      await delay(950);
+      const plan = clone(DEMO_DATA.plan);
+      if (state.catalog && state.catalog.stall_type) {
+        plan.stall_type = state.catalog.stall_type;
+      }
+      if (state.vendorBusyWindow.trim()) {
+        plan.rush_source = 'vendor';
+      }
+      state.plan = plan;
+      state.isDemoMode = true;
+      navigate('plan');
+      showToast(t('planReadyToast'));
+    } finally {
+      hideLoading();
+    }
+  }
+
+  async function runGenerateOffers() {
+    showLoading('loadingOffers');
+    try {
+      await delay(900);
+      state.offers = clone(DEMO_DATA.offers);
+      state.isDemoMode = true;
+      navigate('offers');
+      showToast(t('offersReadyToast'));
+    } finally {
+      hideLoading();
+    }
+  }
+
+  async function runEveningUpdate() {
+    showLoading('loadingEvening');
+    try {
+      await delay(950);
+      const update = clone(DEMO_DATA.evening_update);
+      if (state.eveningTranscript.trim()) {
+        update.transcript = state.eveningTranscript.trim();
+      } else {
+        state.eveningTranscript = update.transcript;
+      }
+      state.eveningUpdate = update;
+
+      if (!state.plan) {
+        state.plan = clone(DEMO_DATA.plan);
+      }
+      // Apply adjustments visually onto existing plan
+      const eveningSlot = state.plan.slots.find((s) => s.intensity === 'busy' && s.time.startsWith('17'));
+      if (eveningSlot) {
+        eveningSlot.stock = eveningSlot.stock.map((entry) => {
+          if (entry.item === 'Vada Pav') return { ...entry, qty: entry.qty + 20 };
+          if (entry.item === 'Samosa') return { ...entry, qty: entry.qty + 15 };
+          return entry;
+        });
+      }
+      state.isDemoMode = true;
+      render();
+      showToast(t('eveningUpdatedToast'));
+    } finally {
+      hideLoading();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     8. VIEW RENDERERS (Setup, Plan, Offers, Evening)
+     ------------------------------------------------------------------------ */
+  function renderSetupView() {
+    const items = state.catalog ? state.catalog.items : [];
+    const isRec = state.recordingTarget === 'setup';
+
+    return `
+      <section aria-labelledby="setup-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="setup-heading">${escapeHtml(t('setupTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('setupSubtitle'))}</p>
+          </div>
+          <span class="estimate-pill">
+            <span aria-hidden="true">${ICONS.edit}</span>
+            <span>${escapeHtml(t('estimateNote'))}</span>
+          </span>
+        </div>
+
+        <div class="grid-2">
+          <!-- Photo Upload Card -->
+          <div class="hand-card">
+            <h2>${escapeHtml(t('photoHeading'))}</h2>
+            <div class="upload-zone">
+              ${
+                state.photoPreviewUrl
+                  ? `<img src="${escapeHtml(state.photoPreviewUrl)}" alt="Stall preview" class="photo-preview" />`
+                  : `<p>${escapeHtml(t('photoEmpty'))}</p>`
+              }
+              <div class="action-row">
+                <label class="btn btn-primary" for="input-stall-photo">
+                  <span class="btn-icon" aria-hidden="true">${ICONS.photo}</span>
+                  <span>${escapeHtml(t('btnUploadPhoto'))}</span>
+                </label>
+                <input id="input-stall-photo" class="hidden-file-input" type="file" accept="image/*" />
+
+                <label class="btn btn-outline" for="input-stall-camera">
+                  <span class="btn-icon" aria-hidden="true">${ICONS.camera}</span>
+                  <span>${escapeHtml(t('btnTakePhoto'))}</span>
+                </label>
+                <input id="input-stall-camera" class="hidden-file-input" type="file" accept="image/*" capture="environment" />
+
+                <button type="button" class="btn btn-outline" id="btn-sample-photo">
+                  <span class="btn-icon" aria-hidden="true">${ICONS.chai}</span>
+                  <span>${escapeHtml(t('btnSamplePhoto'))}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice Recording & Transcript Card -->
+          <div class="hand-card">
+            <h2>${escapeHtml(t('voiceHeading'))}</h2>
+            <div class="action-row" style="margin-bottom: 0.85rem;">
+              <button type="button" class="btn ${isRec ? 'btn-recording' : 'btn-secondary'}" id="btn-setup-mic">
+                <span class="btn-icon" aria-hidden="true">${isRec ? ICONS.stop : ICONS.mic}</span>
+                <span>${escapeHtml(isRec ? t('btnStopMic') : t('btnStartMic'))}</span>
+              </button>
+
+              <button type="button" class="btn btn-primary" id="btn-detect-catalog">
+                <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+                <span>${escapeHtml(t('btnDetectCatalog'))}</span>
+              </button>
+            </div>
+
+            <label class="field-label" for="setup-transcript">${escapeHtml(t('transcriptLabel'))}</label>
+            <textarea
+              id="setup-transcript"
+              class="hand-textarea"
+              placeholder="${escapeHtml(t('transcriptPlaceholder'))}"
+            >${escapeHtml(state.transcript)}</textarea>
+          </div>
+        </div>
+
+        <!-- Detected Product Catalogue -->
+        <div class="hand-card">
+          <div class="page-header" style="margin-bottom: 0.75rem;">
+            <h2>${escapeHtml(t('catalogueHeading'))} (${items.length})</h2>
+            ${
+              items.length
+                ? `<button type="button" class="btn btn-primary" id="btn-build-plan">
+                     <span class="btn-icon" aria-hidden="true">${ICONS.plan}</span>
+                     <span>${escapeHtml(t('btnBuildPlan'))}</span>
+                   </button>`
+                : ''
+            }
+          </div>
+
+          ${
+            items.length === 0
+              ? `<p>${escapeHtml(t('emptyCatalog'))}</p>`
+              : `<div>
+                  ${items
+                    .map(
+                      (item, idx) => `
+                    <div class="product-row">
+                      <div>
+                        <strong>${escapeHtml(item.name)}</strong>
+                        <div class="product-meta">
+                          <span class="tag">₹${escapeHtml(item.price_inr)}</span>
+                          <span class="tag">${escapeHtml(item.category)}</span>
+                        </div>
+                      </div>
+                      <div class="qty-stepper" aria-label="${escapeHtml(item.name)} quantity">
+                        <button type="button" class="qty-btn" data-cat-dec="${idx}" aria-label="Decrease ${escapeHtml(item.name)}">
+                          ${ICONS.minus}
+                        </button>
+                        <span class="qty-value">${escapeHtml(item.est_stock)}</span>
+                        <button type="button" class="qty-btn" data-cat-inc="${idx}" aria-label="Increase ${escapeHtml(item.name)}">
+                          ${ICONS.plus}
+                        </button>
+                      </div>
+                    </div>`
+                    )
+                    .join('')}
+                </div>`
+          }
+
+          <!-- Quick Add Item -->
+          <form id="form-add-item" class="action-row" style="margin-top: 0.9rem;">
+            <input type="text" id="new-item-name" class="hand-input" style="flex:2 1 160px;" placeholder="${escapeHtml(t('newItemName'))}" required />
+            <input type="number" id="new-item-price" class="hand-input" style="flex:1 1 90px;" min="1" placeholder="${escapeHtml(t('newItemPrice'))}" required />
+            <input type="number" id="new-item-stock" class="hand-input" style="flex:1 1 90px;" min="1" placeholder="${escapeHtml(t('newItemStock'))}" required />
+            <button type="submit" class="btn btn-outline">
+              <span class="btn-icon" aria-hidden="true">${ICONS.plus}</span>
+              <span>${escapeHtml(t('btnAddItem'))}</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPlanView() {
+    const plan = state.plan;
+    const rushMap = {
+      timetable: t('rushTimetable'),
+      profile: t('rushProfile'),
+      vendor: t('rushVendor')
+    };
+
+    return `
+      <section aria-labelledby="plan-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="plan-heading">${escapeHtml(t('planTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('planSubtitle'))}</p>
+          </div>
+          <span class="estimate-pill">
+            <span aria-hidden="true">${ICONS.edit}</span>
+            <span>${escapeHtml(t('estimateNote'))}</span>
+          </span>
+        </div>
+
+        <div class="hand-card">
+          <div class="action-row" style="justify-content: space-between;">
+            <div style="flex: 1 1 240px;">
+              <label class="field-label" for="input-busy-window">${escapeHtml(t('vendorWindowLabel'))}</label>
+              <input
+                type="text"
+                id="input-busy-window"
+                class="hand-input"
+                value="${escapeHtml(state.vendorBusyWindow)}"
+                placeholder="${escapeHtml(t('vendorWindowPlaceholder'))}"
+              />
+            </div>
+            <div class="action-row" style="align-self: flex-end;">
+              <button type="button" class="btn btn-outline" id="btn-refresh-plan">
+                <span class="btn-icon" aria-hidden="true">${ICONS.train}</span>
+                <span>${escapeHtml(t('btnRefreshPlan'))}</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-go-offers">
+                <span class="btn-icon" aria-hidden="true">${ICONS.offers}</span>
+                <span>${escapeHtml(t('btnGoOffers'))}</span>
+              </button>
+            </div>
+          </div>
+
+          ${
+            plan
+              ? `<div class="product-meta" style="margin-top: 0.75rem;">
+                   <span class="tag">${escapeHtml(plan.stall_type)}</span>
+                   <span class="tag">${escapeHtml(t('rushSourceLabel'))}: ${escapeHtml(rushMap[plan.rush_source] || plan.rush_source)}</span>
+                 </div>`
+              : ''
+          }
+        </div>
+
+        ${
+          !plan || !plan.slots || plan.slots.length === 0
+            ? `<div class="hand-card"><p>${escapeHtml(t('emptyPlan'))}</p></div>`
+            : `<div class="timeline">
+                ${plan.slots
+                  .map((slot, sIdx) => {
+                    const isBusy = slot.intensity === 'busy' || /rush|peak/i.test(slot.label);
+                    return `
+                      <article class="slot-card ${isBusy ? 'is-busy' : ''}">
+                        <div class="slot-top">
+                          <div>
+                            <div class="slot-time">${escapeHtml(slot.time)}</div>
+                            <h3>${escapeHtml(slot.label)}</h3>
+                          </div>
+                          <span class="tag ${isBusy ? 'tag-busy' : 'tag-slow'}">
+                            ${escapeHtml(isBusy ? t('busyTag') : t('slowTag'))}
+                          </span>
+                        </div>
+
+                        <div class="stock-edit-grid">
+                          ${slot.stock
+                            .map(
+                              (st, iIdx) => `
+                              <div class="stock-chip">
+                                <strong>${escapeHtml(st.item)}</strong>
+                                <div class="qty-stepper">
+                                  <button type="button" class="qty-btn" data-slot-dec="${sIdx}:${iIdx}" aria-label="Decrease ${escapeHtml(st.item)}">
+                                    ${ICONS.minus}
+                                  </button>
+                                  <span class="qty-value">${escapeHtml(st.qty)}</span>
+                                  <button type="button" class="qty-btn" data-slot-inc="${sIdx}:${iIdx}" aria-label="Increase ${escapeHtml(st.item)}">
+                                    ${ICONS.plus}
+                                  </button>
+                                </div>
+                              </div>`
+                            )
+                            .join('')}
+                        </div>
+
+                        <p class="slot-reason">${escapeHtml(slot.action)}</p>
+                      </article>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      </section>
+    `;
+  }
+
+  function renderOffersView() {
+    const offersList = state.offers && state.offers.offers ? state.offers.offers : [];
+
+    return `
+      <section aria-labelledby="offers-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="offers-heading">${escapeHtml(t('offersTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('offersSubtitle'))}</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-regen-offers">
+            <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+            <span>${escapeHtml(t('btnRegenerateOffers'))}</span>
+          </button>
+        </div>
+
+        ${
+          offersList.length === 0
+            ? `<div class="hand-card"><p>${escapeHtml(t('emptyOffers'))}</p></div>`
+            : `<div class="grid-cards">
+                ${offersList
+                  .map(
+                    (offer, idx) => `
+                  <article class="chalk-card">
+                    <div class="slot-top">
+                      <span class="tag">${escapeHtml(offer.slot)}</span>
+                      <span class="tag">${escapeHtml(offer.item)}</span>
+                    </div>
+
+                    <div class="offer-board-line" aria-label="${escapeHtml(t('boardPreview'))}">
+                      ${escapeHtml(offer.board_line)}
+                    </div>
+
+                    <div class="offer-text-block">
+                      <span class="offer-lang-label">${escapeHtml(t('labelMarathi'))}</span>
+                      <p style="margin:0;">${escapeHtml(offer.text_mr)}</p>
+                    </div>
+
+                    <div class="offer-text-block">
+                      <span class="offer-lang-label">${escapeHtml(t('labelHindi'))}</span>
+                      <p style="margin:0;">${escapeHtml(offer.text_hi)}</p>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 0.75rem;">
+                      <button type="button" class="btn btn-primary" data-copy-offer="${idx}:mr">
+                        <span class="btn-icon" aria-hidden="true">${ICONS.copy}</span>
+                        <span>${escapeHtml(t('btnCopyMr'))}</span>
+                      </button>
+                      <button type="button" class="btn btn-outline" data-copy-offer="${idx}:hi">
+                        <span class="btn-icon" aria-hidden="true">${ICONS.copy}</span>
+                        <span>${escapeHtml(t('btnCopyHi'))}</span>
+                      </button>
+                      <button type="button" class="btn btn-outline" data-copy-offer="${idx}:board">
+                        <span class="btn-icon" aria-hidden="true">${ICONS.copy}</span>
+                        <span>${escapeHtml(t('btnCopyBoard'))}</span>
+                      </button>
+                    </div>
+                  </article>`
+                  )
+                  .join('')}
+              </div>`
+        }
+      </section>
+    `;
+  }
+
+  function renderEveningView() {
+    const isRec = state.recordingTarget === 'evening';
+    const upd = state.eveningUpdate;
+
+    return `
+      <section aria-labelledby="evening-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="evening-heading">${escapeHtml(t('eveningTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('eveningSubtitle'))}</p>
+          </div>
+        </div>
+
+        <div class="hand-card">
+          <h2>${escapeHtml(t('eveningRecordHeading'))}</h2>
+          <div class="action-row" style="margin-bottom: 0.85rem;">
+            <button type="button" class="btn ${isRec ? 'btn-recording' : 'btn-secondary'}" id="btn-evening-mic">
+              <span class="btn-icon" aria-hidden="true">${isRec ? ICONS.stop : ICONS.mic}</span>
+              <span>${escapeHtml(isRec ? t('btnStopMic') : t('btnStartMic'))}</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-evening-submit">
+              <span class="btn-icon" aria-hidden="true">${ICONS.check}</span>
+              <span>${escapeHtml(t('btnUpdatePlan'))}</span>
+            </button>
+          </div>
+
+          <label class="field-label" for="evening-transcript">${escapeHtml(t('transcriptLabel'))}</label>
+          <textarea
+            id="evening-transcript"
+            class="hand-textarea"
+            placeholder="${escapeHtml(t('eveningPlaceholder'))}"
+          >${escapeHtml(state.eveningTranscript)}</textarea>
+        </div>
+
+        ${
+          upd
+            ? `<div class="grid-2">
+                 <div class="hand-card">
+                   <h3>${escapeHtml(t('soldOutHeading'))}</h3>
+                   <div class="product-meta">
+                     ${
+                       upd.sold_out && upd.sold_out.length
+                         ? upd.sold_out.map((x) => `<span class="tag tag-busy">${escapeHtml(x)}</span>`).join('')
+                         : `<span>${escapeHtml(t('noneLabel'))}</span>`
+                     }
+                   </div>
+
+                   <h3 style="margin-top: 1rem;">${escapeHtml(t('leftoverHeading'))}</h3>
+                   <div class="product-meta">
+                     ${
+                       upd.leftover && upd.leftover.length
+                         ? upd.leftover.map((x) => `<span class="tag">${escapeHtml(x)}</span>`).join('')
+                         : `<span>${escapeHtml(t('noneLabel'))}</span>`
+                     }
+                   </div>
+
+                   <h3 style="margin-top: 1rem;">${escapeHtml(t('busyWindowHeading'))}</h3>
+                   <span class="tag">${escapeHtml(upd.vendor_busy_window || t('noneLabel'))}</span>
+                 </div>
+
+                 <div class="hand-card">
+                   <h3>${escapeHtml(t('changesHeading'))}</h3>
+                   ${
+                     upd.plan_changes && upd.plan_changes.length
+                       ? upd.plan_changes
+                           .map(
+                             (c) => `
+                           <div class="change-pill">
+                             <strong>${escapeHtml(c.item)}</strong>
+                             <span class="tag">${escapeHtml(c.change)}</span>
+                           </div>`
+                           )
+                           .join('')
+                       : `<p>${escapeHtml(t('noneLabel'))}</p>`
+                   }
+                 </div>
+               </div>`
+            : ''
+        }
+      </section>
+    `;
+  }
+
+  /* ------------------------------------------------------------------------
+     9. EVENT BINDING & HASH ROUTER
+     ------------------------------------------------------------------------ */
+  function bindViewEvents() {
+    // Setup events
+    const photoIn = document.getElementById('input-stall-photo');
+    const camIn = document.getElementById('input-stall-camera');
+    [photoIn, camIn].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          state.photoFile = file;
+          state.photoPreviewUrl = URL.createObjectURL(file);
+          render();
+        }
+      });
+    });
+
+    const sampleBtn = document.getElementById('btn-sample-photo');
+    if (sampleBtn) {
+      sampleBtn.addEventListener('click', () => {
+        state.photoFile = null;
+        state.photoPreviewUrl = './demo/sample-stall.svg';
+        render();
+      });
+    }
+
+    const setupTranscript = document.getElementById('setup-transcript');
+    if (setupTranscript) {
+      setupTranscript.addEventListener('input', (e) => {
+        state.transcript = e.target.value;
+      });
+    }
+
+    const setupMicBtn = document.getElementById('btn-setup-mic');
+    if (setupMicBtn) {
+      setupMicBtn.addEventListener('click', () => startVoiceRecording('setup'));
+    }
+
+    const detectBtn = document.getElementById('btn-detect-catalog');
+    if (detectBtn) {
+      detectBtn.addEventListener('click', runDetectCatalog);
+    }
+
+    const buildPlanBtn = document.getElementById('btn-build-plan');
+    if (buildPlanBtn) {
+      buildPlanBtn.addEventListener('click', runGeneratePlan);
+    }
+
+    document.querySelectorAll('[data-cat-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-cat-inc'));
+        if (state.catalog && state.catalog.items[idx]) {
+          state.catalog.items[idx].est_stock += 5;
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-cat-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-cat-dec'));
+        if (state.catalog && state.catalog.items[idx]) {
+          state.catalog.items[idx].est_stock = Math.max(0, state.catalog.items[idx].est_stock - 5);
+          render();
+        }
+      });
+    });
+
+    const addForm = document.getElementById('form-add-item');
+    if (addForm) {
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-item-name').value.trim();
+        const price = Number(document.getElementById('new-item-price').value);
+        const stock = Number(document.getElementById('new-item-stock').value);
+        if (!name || price <= 0 || stock < 0) return;
+        if (!state.catalog) {
+          state.catalog = { stall_type: 'Street Stall', language: state.lang, transcript: state.transcript, items: [] };
+        }
+        state.catalog.items.push({ name, price_inr: price, category: 'Custom', est_stock: stock });
+        render();
+      });
+    }
+
+    // Plan events
+    const busyInput = document.getElementById('input-busy-window');
+    if (busyInput) {
+      busyInput.addEventListener('input', (e) => {
+        state.vendorBusyWindow = e.target.value;
+      });
+    }
+
+    const refreshPlanBtn = document.getElementById('btn-refresh-plan');
+    if (refreshPlanBtn) {
+      refreshPlanBtn.addEventListener('click', runGeneratePlan);
+    }
+
+    const goOffersBtn = document.getElementById('btn-go-offers');
+    if (goOffersBtn) {
+      goOffersBtn.addEventListener('click', runGenerateOffers);
+    }
+
+    document.querySelectorAll('[data-slot-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sIdx, iIdx] = btn.getAttribute('data-slot-inc').split(':').map(Number);
+        const entry = state.plan?.slots?.[sIdx]?.stock?.[iIdx];
+        if (entry) {
+          entry.qty += 5;
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-slot-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sIdx, iIdx] = btn.getAttribute('data-slot-dec').split(':').map(Number);
+        const entry = state.plan?.slots?.[sIdx]?.stock?.[iIdx];
+        if (entry) {
+          entry.qty = Math.max(0, entry.qty - 5);
+          render();
+        }
+      });
+    });
+
+    // Offers events
+    const regenOffersBtn = document.getElementById('btn-regen-offers');
+    if (regenOffersBtn) {
+      regenOffersBtn.addEventListener('click', runGenerateOffers);
+    }
+
+    document.querySelectorAll('[data-copy-offer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const [idxStr, mode] = btn.getAttribute('data-copy-offer').split(':');
+        const offer = state.offers?.offers?.[Number(idxStr)];
+        if (!offer) return;
+        const text = mode === 'mr' ? offer.text_mr : mode === 'hi' ? offer.text_hi : offer.board_line;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(t('copiedToast'));
+        } catch (_) {
+          // Fallback copy
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast(t('copiedToast'));
+        }
+      });
+    });
+
+    // Evening events
+    const evTranscript = document.getElementById('evening-transcript');
+    if (evTranscript) {
+      evTranscript.addEventListener('input', (e) => {
+        state.eveningTranscript = e.target.value;
+      });
+    }
+
+    const evMicBtn = document.getElementById('btn-evening-mic');
+    if (evMicBtn) {
+      evMicBtn.addEventListener('click', () => startVoiceRecording('evening'));
+    }
+
+    const evSubmitBtn = document.getElementById('btn-evening-submit');
+    if (evSubmitBtn) {
+      evSubmitBtn.addEventListener('click', runEveningUpdate);
+    }
+  }
+
+  function render() {
+    updateHeaderStaticUI();
+    const main = document.getElementById('app-main');
+    if (!main) return;
+
+    if (state.route === 'plan') main.innerHTML = renderPlanView();
+    else if (state.route === 'offers') main.innerHTML = renderOffersView();
+    else if (state.route === 'evening') main.innerHTML = renderEveningView();
+    else main.innerHTML = renderSetupView();
+
+    bindViewEvents();
+  }
+
+  function navigate(route) {
+    const valid = ['setup', 'plan', 'offers', 'evening'];
+    const target = valid.includes(route) ? route : 'setup';
+    state.route = target;
+    if (window.location.hash !== '#' + target) {
+      window.location.hash = '#' + target;
+    } else {
+      render();
+    }
+  }
+
+  function syncRouteFromHash() {
+    const raw = (window.location.hash || '#setup').replace(/^#/, '');
+    const valid = ['setup', 'plan', 'offers', 'evening'];
+    state.route = valid.includes(raw) ? raw : 'setup';
+    render();
+  }
+
+  function init() {
+    hydrateStaticIcons();
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.lang = btn.getAttribute('data-lang') || 'mr';
+        render();
+      });
+    });
+
+    const demoBtn = document.getElementById('btn-demo-mode');
+    if (demoBtn) {
+      demoBtn.addEventListener('click', activateDemoMode);
+    }
+
+    window.addEventListener('hashchange', syncRouteFromHash);
+    syncRouteFromHash();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

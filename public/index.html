@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#E8602C" />
+  <title>Stall Copilot | स्टॉल कोपायलट</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Mukta:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Hidden SVG filters for hand-drawn wobbly borders & paper grain -->
+  <svg class="svg-defs" aria-hidden="true" width="0" height="0" focusable="false">
+    <defs>
+      <filter id="wobbly-border" x="-4%" y="-4%" width="108%" height="108%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="3" result="noise" seed="7" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" stitchTiles="stitch" result="grain" />
+        <feColorMatrix type="saturate" values="0" in="grain" result="monoGrain" />
+        <feComponentTransfer in="monoGrain" result="softGrain">
+          <feFuncA type="linear" slope="0.06" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="paper-overlay" aria-hidden="true"></div>
+
+  <!-- Top Striped Awning & App Header -->
+  <header class="site-header" id="site-header">
+    <div class="awning-strip" aria-hidden="true"></div>
+    <div class="header-inner">
+      <a href="#setup" class="brand-link" id="brand-home-link">
+        <span class="brand-icon" aria-hidden="true" id="brand-icon-slot"></span>
+        <span class="brand-text">
+          <span class="brand-title" data-i18n="appName">Stall Copilot</span>
+          <span class="brand-sub" data-i18n="appTagline">Metro Footfall AI</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <span class="demo-badge" id="demo-badge" hidden>
+          <span class="demo-dot" aria-hidden="true"></span>
+          <span data-i18n="demoBadge">Demo data</span>
+        </span>
+
+        <button type="button" class="btn btn-demo-quick" id="btn-demo-mode">
+          <span class="btn-icon" id="icon-demo-quick" aria-hidden="true"></span>
+          <span data-i18n="demoModeBtn">Demo mode</span>
+        </button>
+
+        <div class="lang-toggle" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn" data-lang="mr" aria-pressed="true">मराठी</button>
+          <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिंदी</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Vendor Navigation -->
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="#setup" class="nav-pill" data-route="setup">
+        <span class="nav-icon" data-nav-icon="setup" aria-hidden="true"></span>
+        <span data-i18n="navSetup">Setup</span>
+      </a>
+      <a href="#plan" class="nav-pill" data-route="plan">
+        <span class="nav-icon" data-nav-icon="plan" aria-hidden="true"></span>
+        <span data-i18n="navPlan">Plan</span>
+      </a>
+      <a href="#offers" class="nav-pill" data-route="offers">
+        <span class="nav-icon" data-nav-icon="offers" aria-hidden="true"></span>
+        <span data-i18n="navOffers">Offers</span>
+      </a>
+      <a href="#evening" class="nav-pill" data-route="evening">
+        <span class="nav-icon" data-nav-icon="evening" aria-hidden="true"></span>
+        <span data-i18n="navEvening">Evening</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Friendly Status / Error Banner -->
+  <div class="banner-region" id="banner-region" aria-live="polite"></div>
+
+  <!-- Loading Overlay (simulated or real API calls, never stuck) -->
+  <div class="loading-overlay" id="loading-overlay" hidden role="status" aria-live="assertive">
+    <div class="loading-card wobbly-box">
+      <div class="chai-loader" aria-hidden="true">
+        <span class="steam s1"></span>
+        <span class="steam s2"></span>
+        <span class="steam s3"></span>
+        <span class="cup-icon" id="loading-cup-icon"></span>
+      </div>
+      <p class="loading-text" id="loading-text" data-i18n="loadingDefault">Preparing your stall plan...</p>
+    </div>
+  </div>
+
+  <!-- Main Hash-Routed Content -->
+  <main class="app-main" id="app-main" tabindex="-1"></main>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
