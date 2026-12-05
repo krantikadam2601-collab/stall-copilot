@@ -160,6 +160,12 @@
       logClearBtn: 'नोंदी साफ करा',
       defaultStation: 'पुणे मेट्रो स्टेशन (नमुना)',
       defaultStallType: 'चहा आणि नाश्ता स्टॉल',
+      heroKicker: 'लहान स्टॉल, मोठी स्वप्ने',
+      heroTitle: 'मेट्रोच्या प्रत्येक ट्रेननुसार तुमचा स्टॉल चालवा',
+      heroLead: 'फोटो काढा, मराठी किंवा हिंदीत बोला आणि काही सेकंदात स्टॉक प्लॅन व ऑफर्स मिळवा.',
+      heroBtnStart: 'सुरू करा',
+      heroBtnDemo: 'डेमो पहा',
+      heroBtnDash: 'डॅशबोर्ड उघडा',
       loadingDefault: 'तुमचा स्टॉल प्लॅन तयार होत आहे...',
       loadingDemo: 'डेमो डेटा लोड होत आहे...',
       loadingCatalog: 'फोटो आणि आवाज तपासत आहे...',
@@ -269,6 +275,12 @@
       logClearBtn: 'लॉग साफ़ करें',
       defaultStation: 'नज़दीकी मेट्रो स्टेशन',
       defaultStallType: 'चाय और नाश्ता स्टॉल',
+      heroKicker: 'छोटे स्टॉल, बड़ी कहानियाँ',
+      heroTitle: 'मेट्रो की हर ट्रेन के साथ अपने स्टॉल को स्मार्ट बनाएं',
+      heroLead: 'स्टॉल की फ़ोटो लें, हिंदी या मराठी में बोलें और तुरंत स्टॉक प्लान व ऑफ़र पाएं।',
+      heroBtnStart: 'शुरू करें',
+      heroBtnDemo: 'डेमो देखें',
+      heroBtnDash: 'डैशबोर्ड खोलें',
       loadingDefault: 'आपका स्टॉल प्लान तैयार हो रहा है...',
       loadingDemo: 'डेमो डेटा लोड हो रहा है...',
       loadingCatalog: 'फ़ोटो और आवाज़ की जाँच हो रही है...',
@@ -378,6 +390,12 @@
       logClearBtn: 'Clear Log',
       defaultStation: 'Metro Gate Stall',
       defaultStallType: 'Chai & Snacks Stall',
+      heroKicker: 'Small Stalls, Big Stories',
+      heroTitle: 'Sync your street stall with every metro rush',
+      heroLead: 'Snap your stall, speak in Marathi or Hindi, and get a time-based stock plan & offers in seconds.',
+      heroBtnStart: 'Get Started',
+      heroBtnDemo: 'Try Demo Mode',
+      heroBtnDash: 'Open Dashboard',
       loadingDefault: 'Preparing your stall plan...',
       loadingDemo: 'Loading demo stall data...',
       loadingCatalog: 'Reading stall photo and voice note...',
@@ -935,6 +953,66 @@
   /* ------------------------------------------------------------------------
      8. VIEW RENDERERS (Setup, Plan, Offers, Evening)
      ------------------------------------------------------------------------ */
+  function renderHeroView() {
+    const flags = Array.from({ length: 16 }, () => '<span class="bunting-flag"></span>').join('');
+    return `
+      <section class="hero-stage" id="hero-stage" aria-labelledby="hero-heading">
+        <div class="hero-bg-wrap" aria-hidden="true">
+          <img src="./hero.jpg" alt="" class="hero-bg-img" id="hero-bg-img" />
+        </div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <!-- Swaying Bunting -->
+        <div class="hero-bunting" aria-hidden="true">${flags}</div>
+
+        <!-- CSS/SVG Metro Train sliding across -->
+        <div class="hero-metro-track" aria-hidden="true">
+          <div class="hero-metro-rail"></div>
+          <svg class="hero-metro-train" viewBox="0 0 310 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="306" height="32" rx="12" fill="#1F3D36" stroke="#FFF8E6" stroke-width="2"/>
+            <rect x="14" y="10" width="42" height="14" rx="4" fill="#FBE7A1"/>
+            <rect x="66" y="10" width="48" height="14" rx="4" fill="#FBE7A1"/>
+            <rect x="124" y="10" width="48" height="14" rx="4" fill="#FBE7A1"/>
+            <rect x="182" y="10" width="48" height="14" rx="4" fill="#FBE7A1"/>
+            <rect x="240" y="10" width="52" height="14" rx="4" fill="#FBE7A1"/>
+            <rect x="4" y="28" width="302" height="4" fill="#E8602C"/>
+          </svg>
+        </div>
+
+        <!-- Rising Chai Steam -->
+        <div class="hero-steam-group" aria-hidden="true">
+          <span class="hero-steam w1"></span>
+          <span class="hero-steam w2"></span>
+          <span class="hero-steam w3"></span>
+        </div>
+
+        <div class="hero-content">
+          <span class="hero-kicker">
+            <span aria-hidden="true">${ICONS.train}</span>
+            <span>${escapeHtml(t('heroKicker'))}</span>
+          </span>
+          <h1 class="hero-title" id="hero-heading">${escapeHtml(t('heroTitle'))}</h1>
+          <p class="hero-lead">${escapeHtml(t('heroLead'))}</p>
+
+          <div class="action-row">
+            <a href="#setup" class="btn btn-primary" id="btn-hero-start">
+              <span class="btn-icon" aria-hidden="true">${ICONS.spark}</span>
+              <span>${escapeHtml(t('heroBtnStart'))}</span>
+            </a>
+            <button type="button" class="btn btn-secondary" id="btn-hero-demo">
+              <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
+              <span>${escapeHtml(t('heroBtnDemo'))}</span>
+            </button>
+            <a href="#dashboard" class="btn btn-outline">
+              <span class="btn-icon" aria-hidden="true">${ICONS.home}</span>
+              <span>${escapeHtml(t('heroBtnDash'))}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   function renderDashboardView() {
     const itemCount = state.catalog?.items?.length || 0;
     const hasCatalog = itemCount > 0;
@@ -1458,6 +1536,26 @@
      9. EVENT BINDING & HASH ROUTER
      ------------------------------------------------------------------------ */
   function bindViewEvents() {
+    const heroStage = document.getElementById('hero-stage');
+    const heroBg = document.getElementById('hero-bg-img');
+    if (heroStage && heroBg && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heroStage.addEventListener('pointermove', (e) => {
+        const rect = heroStage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        heroBg.style.setProperty('--px', `${(-nx * 14).toFixed(1)}px`);
+        heroBg.style.setProperty('--py', `${(-ny * 10).toFixed(1)}px`);
+      });
+    }
+
+    const heroDemoBtn = document.getElementById('btn-hero-demo');
+    if (heroDemoBtn) {
+      heroDemoBtn.addEventListener('click', async () => {
+        await activateDemoMode();
+        navigate('dashboard');
+      });
+    }
+
     const dashDemoBtn = document.getElementById('btn-dash-demo');
     if (dashDemoBtn) {
       dashDemoBtn.addEventListener('click', activateDemoMode);
@@ -1645,7 +1743,8 @@
     const main = document.getElementById('app-main');
     if (!main) return;
 
-    if (state.route === 'dashboard') main.innerHTML = renderDashboardView();
+    if (state.route === 'hero') main.innerHTML = renderHeroView();
+    else if (state.route === 'dashboard') main.innerHTML = renderDashboardView();
     else if (state.route === 'plan') main.innerHTML = renderPlanView();
     else if (state.route === 'offers') main.innerHTML = renderOffersView();
     else if (state.route === 'evening') main.innerHTML = renderEveningView();
@@ -1656,8 +1755,8 @@
   }
 
   function navigate(route) {
-    const valid = ['dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
-    const target = valid.includes(route) ? route : 'dashboard';
+    const valid = ['hero', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    const target = valid.includes(route) ? route : 'hero';
     state.route = target;
     if (window.location.hash !== '#' + target) {
       window.location.hash = '#' + target;
@@ -1667,9 +1766,9 @@
   }
 
   function syncRouteFromHash() {
-    const raw = (window.location.hash || '#dashboard').replace(/^#/, '');
-    const valid = ['dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
-    state.route = valid.includes(raw) ? raw : 'dashboard';
+    const raw = (window.location.hash || '#hero').replace(/^#/, '');
+    const valid = ['hero', 'dashboard', 'setup', 'plan', 'offers', 'evening', 'log'];
+    state.route = valid.includes(raw) ? raw : 'hero';
     render();
   }
 
