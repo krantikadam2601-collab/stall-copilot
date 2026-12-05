@@ -7,15 +7,15 @@ This document defines the HTTP API contracts (Frontend ↔ Backend), the Gemini 
 ## 1. Architecture Overview
 
 ```text
-Photo + Voice ──▶ POST /catalog  ──▶ save_catalog()      ──▶ Gemini analyzeCatalog()
+Photo + Voice ──▶ POST /catalog  ──▶ save_catalog()      ──▶ Gemini extractCatalog()
 Product Catalog ─▶ POST /plan     ──▶ get_rush_profile()  ──▶ Gemini generateStockPlan()
-Stock Plan     ──▶ POST /offers   ──▶ create_offer()      ──▶ Gemini generatePromotionalOffers()
-Day-end Voice  ──▶ POST /update   ──▶ update_plan()       ──▶ Gemini updatePlanFromFeedback()
+Stock Plan     ──▶ POST /offers   ──▶ create_offer()      ──▶ Gemini generateOffers()
+Day-end Voice  ──▶ POST /update   ──▶ update_plan()       ──▶ Gemini updatePlan()
 ```
 
-- **Runtime**: Node.js (ES Modules, `"type": "module"` in `package.json`) + Express + Multer (`memoryStorage`)
+- **Runtime**: Node.js (CommonJS) + Express + Multer (`memoryStorage`)
 - **Persistence**: In-memory only (`src/state.js`); no external database
-- **Estimate Policy**: All demand estimates, footfall indices, and recommended quantities are labelled as estimates (`is_estimate: true`), except direct vendor-stated values.
+- **Estimate Policy**: All demand estimates, footfall indices, and recommended stock quantities are labelled as estimates (`is_estimate: true`), except direct vendor-stated counts.
 
 ---
 
@@ -70,48 +70,48 @@ All responses use JSON. Successful responses include `"ok": true` and `"success"
 ### 3.1 `POST /catalog`
 Extracts and saves a normalized product catalogue from a stall photograph and/or voice input.
 
-- **Content-Type**: `multipart/form-data` (used by `public/app.js`) or `application/json`
+- **Content-Type**: `multipart/form-data` or `application/json`
 - **Request Fields** (at least one input required):
   - `photo` or `image` (file, max 10 MB; `image/jpeg`, `image/png`, `image/webp`, `image/heic`, `image/heif`) — or `photo_base64`
   - `audio` or `voice` (file, max 10 MB; `audio/webm`, `audio/wav`, `audio/mpeg`, `audio/mp4`, `audio/ogg`, etc.) — or `audio_base64`
   - `transcript` / `voice_text` / `voice_input` (string, optional)
   - `catalog` / `items` (JSON array or JSON string, optional)
   - `stall_type` (string, optional)
-  - `language` / `vendor_language` (string, optional, default `"mr"`)
+  - `vendor_language` / `language` (string, optional, default `"English"`)
+  - `station_name` (string, optional)
 
 - **Success Response (`200 OK`)**:
+  Returns both `catalog` (Developer A schema) and `items` (Developer C frontend schema):
 ```json
 {
   "ok": true,
   "success": true,
-  "stall_type": "Tea & Snacks Stall (Chai / Samosa / Bun)",
-  "stall_type_key": "tea_snacks",
-  "language": "mr",
-  "transcript": "माझ्याकडे मसाला चहा १५ रुपये, समोसा २० रुपये...",
-  "transcript_detail": {
-    "raw": "...",
-    "editable_text": "...",
-    "english_summary": "..."
-  },
-  "items": [
+  "catalog": [
     {
-      "id": "masala_chai",
+      "id": "item-1",
       "name": "Masala Chai",
       "local_name": "मसाला चहा",
       "category": "beverage",
-      "unit": "cups",
+      "unit": "cup",
+      "price_estimate": 15,
       "price_inr": 15,
-      "unit_price_inr": 15,
-      "est_stock": 120,
-      "estimated_quantity": 120,
+      "current_stock_estimate": 80,
+      "est_stock": 80,
       "quantity_source": "vendor_voice",
       "is_estimate": false,
       "confidence": "high",
       "notes": ""
     }
   ],
-  "catalog": [],
-  "products": [],
+  "items": [],
+  "transcript": "माझ्याकडे मसाला चहा १५ रुपये, समोसा २० रुपये",
+  "transcript_details": {
+    "raw": "...",
+    "editable_text": "...",
+    "english_summary": "..."
+  },
+  "stall_type": "tea_snacks",
+  "language": "mr",
   "gemini_mode": "gemini_live",
   "is_estimate": true,
   "step_log": []
@@ -130,34 +130,53 @@ Generates a time-based demand and stock plan using `get_rush_profile()` + Gemini
   - `vendor_busy_window` (string, optional, e.g. `"17:30 - 19:30"`)
   - `rush_profile` (object or array of slots, optional override)
   - `station_name` (string, optional)
-  - `language` (string, optional, default `"mr"`)
+  - `vendor_language` / `language` (string, optional)
 
 - **Success Response (`200 OK`)**:
-  Includes both `slots` (consumed by `public/app.js`) and `time_slots` (canonical Gemini schema for `/offers` and `/update`), plus `rush_source` (`"timetable" | "profile" | "vendor"`).
+  Includes both `time_blocks` (Developer A schema) and `slots` (Developer C frontend schema), plus `rush_source` (`"timetable" | "profile" | "vendor"`):
 ```json
 {
   "ok": true,
   "success": true,
-  "stall_type": "Tea & Snacks Stall (Chai / Samosa / Bun)",
-  "stall_type_key": "tea_snacks",
+  "stall_type": "tea_snacks",
   "rush_source": "profile",
-  "vendor_busy_window": "17:30 - 20:30",
+  "vendor_busy_window": "17:30-20:30",
   "is_estimate": true,
-  "estimation_disclaimer": "All demand and stock quantities are planning estimates.",
+  "estimate_disclaimer": "All demand and stock quantities are planning estimates.",
+  "time_blocks": [
+    {
+      "window": "08:00-10:30",
+      "label": "Morning Office Rush",
+      "rush_level": "peak",
+      "estimated_customers": 130,
+      "demand_multiplier": 1.85,
+      "is_estimate": true,
+      "recommended_stock": [
+        {
+          "item_id": "item-1",
+          "item": "Masala Chai",
+          "unit": "cup",
+          "recommended_qty_estimate": 75,
+          "action": "prep_high",
+          "is_estimate": true,
+          "reasoning": "High morning commuter demand."
+        }
+      ],
+      "prep_note": "Keep fresh chai batch ready by 07:50."
+    }
+  ],
   "slots": [
     {
-      "slot_id": "morning_office_rush",
-      "time": "07:30 - 10:30",
+      "time": "08:00-10:30",
       "label": "Morning Office Rush",
       "intensity": "busy",
       "is_estimate": true,
-      "stock": [
-        { "item": "Masala Chai", "qty": 55, "unit": "cups", "is_estimate": true }
-      ],
-      "action": "Morning commuter rush near metro exit."
+      "stock": [{ "item": "Masala Chai", "qty": 75, "unit": "cup", "is_estimate": true }],
+      "action": "Keep fresh chai batch ready by 07:50."
     }
   ],
-  "time_slots": [],
+  "plan": {},
+  "rush_profile": {},
   "gemini_mode": "gemini_live",
   "step_log": []
 }
@@ -166,31 +185,32 @@ Generates a time-based demand and stock plan using `get_rush_profile()` + Gemini
 ---
 
 ### 3.3 `POST /offers`
-Generates localized Marathi/Hindi/English promotional offers from the stock plan.
+Generates localized promotional offers from the stock plan via Gemini `generateOffers()`.
 
 - **Content-Type**: `application/json`
 - **Request Body**:
-  - Accepts either `{ plan, vendor_language, catalog, stall_type }` OR a direct plan object `{ stall_type, rush_source, slots, time_slots }` (as posted by `public/app.js`). Falls back to `state.plan` if omitted.
+  - Accepts either `{ plan, vendor_language, catalog, stall_type }` OR a direct plan object `{ stall_type, rush_source, time_blocks, slots }` (as sent by `public/app.js`). Falls back to `state.plan` if omitted.
 
 - **Success Response (`200 OK`)**:
+  Includes both `promotions` (Developer A schema) and `offers` (Developer C frontend schema):
 ```json
 {
   "ok": true,
   "success": true,
   "offers": [
     {
-      "offer_id": "offer_evening",
-      "slot": "17:00 - 20:30",
-      "slot_id": "evening_return_peak",
-      "item": "Masala Chai + Aloo Samosa",
-      "title": "Metro Rush Quick Combo",
+      "offer_id": "offer-1",
+      "slot": "17:30-20:30",
+      "item": "Metro Rush Chai + Samosa Combo",
+      "title": "Metro Rush Chai + Samosa Combo",
       "text_mr": "संध्याकाळचा मेट्रो स्पेशल! गरमागरम मसाला चहा + समोसा फक्त ₹३० मध्ये.",
-      "text_hi": "शाम का मेट्रो स्पेशल! गरमागरम मसाला चाय + समोसा सिर्फ ₹३० में।",
-      "text_en": "Evening Metro Special! Hot Masala Chai + Samosa for Rs 30.",
+      "text_hi": "शाम का मेट्रो स्पेशल! गरमागरम मसाला चाय + समोसा सिर्फ ₹30 में।",
+      "text_en": "Evening Metro Special! Hot Masala Chai + Samosa for ₹30.",
       "board_line": "EVENING RUSH: CHAI + SAMOSA ₹30",
       "is_estimate": true
     }
   ],
+  "promotions": [],
   "general_tips": [],
   "vendor_language": "bilingual",
   "gemini_mode": "gemini_live",
@@ -202,41 +222,32 @@ Generates localized Marathi/Hindi/English promotional offers from the stock plan
 ---
 
 ### 3.4 `POST /update`
-Updates an existing stock plan from day-end vendor voice or text feedback.
+Updates an existing stock plan from day-end vendor voice or text feedback via Gemini `updatePlan()`.
 
-- **Content-Type**: `multipart/form-data` (used by `public/app.js`) or `application/json`
+- **Content-Type**: `multipart/form-data` or `application/json`
 - **Request Fields**:
   - `audio` or `voice` (file, max 10 MB, optional if text feedback is provided) — or `audio_base64`
   - `text` / `feedback_text` / `transcript` / `voice_input` / `feedback` (string, optional if audio is provided)
   - `plan` (JSON object or JSON string, optional if already stored in `state.plan`)
-  - `language` / `vendor_language` (string, optional, default `"auto"`)
+  - `vendor_language` / `language` (string, optional, default `"English"`)
 
 - **Success Response (`200 OK`)**:
+  Returns both Developer A's fields (`plan`, `feedback_transcript`, `suggested_changes`, `changes_summary`) and Developer C's frontend fields (`transcript`, `sold_out`, `leftover`, `vendor_busy_window`, `plan_changes`):
 ```json
 {
   "ok": true,
   "success": true,
-  "transcript": "आज संध्याकाळी खूप गर्दी होती...",
-  "feedback_transcript": { "raw": "...", "editable_text": "...", "english_summary": "..." },
-  "sold_out": ["Vada Pav", "Samosa"],
-  "leftover": ["Bun Maska (10)"],
-  "vendor_busy_window": "17:30 - 19:30",
-  "plan_changes": [
-    {
-      "item": "Vada Pav",
-      "change": "+20 qty for Evening Return Peak",
-      "slot_id": "evening_return_peak",
-      "previous_quantity": 35,
-      "suggested_quantity": 55,
-      "delta": 20,
-      "unit": "pieces",
-      "change_type": "increase",
-      "priority": "vendor_override",
-      "reason": "Sold out during evening metro peak.",
-      "is_estimate": true
-    }
-  ],
   "plan": {},
+  "transcript": "आज संध्याकाळी खूप गर्दी होती...",
+  "feedback_transcript": "आज संध्याकाळी खूप गर्दी होती...",
+  "sold_out": ["Vada Pav"],
+  "leftover": ["Bun Maska (10)"],
+  "vendor_busy_window": "17:30-20:30",
+  "plan_changes": [
+    { "item": "Vada Pav", "change": "+20 qty for 17:30-20:30", "is_estimate": true }
+  ],
+  "suggested_changes": [],
+  "changes_summary": "Increased evening Vada Pav stock based on sell-out feedback.",
   "gemini_mode": "gemini_live",
   "is_estimate": true,
   "step_log": []
@@ -254,14 +265,14 @@ Updates an existing stock plan from day-end vendor voice or text feedback.
 
 ## 4. Developer A (`src/gemini.js`) Integration Contract
 
-`src/tools.js` dynamically imports `./gemini.js` (ESM) and invokes Developer A's exported functions:
-- `analyzeCatalog({ image, audio, voiceText, existingCatalog, language })`
-- `generateStockPlan({ catalog, stallType, rushProfile, constraints, language })`
-- `generatePromotionalOffers({ plan, catalog, stallType, preferredLanguage })`
-- `updatePlanFromFeedback({ currentPlan, currentCatalog, audio, feedbackText, language })`
+`src/tools.js` imports `./gemini` (CommonJS `require('./gemini')`) and resolves Developer A's exported functions:
+- `extractCatalog` (aliases: `generateCatalog`, `analyzeCatalog`)
+- `generateStockPlan` (alias: `generatePlan`)
+- `generateOffers` (alias: `generatePromotionalOffers`)
+- `updatePlan` (aliases: `generateUpdate`, `updatePlanFromFeedback`)
 - `toHttpErrorResponse(err)`
 
-When `src/gemini.js` is not yet populated on a branch, `src/tools.js` falls back cleanly to deterministic stubs (`gemini_mode: "fallback_stub"`).
+When `src/gemini.js` is not yet populated on a branch, `src/tools.js` uses a structural fallback (`gemini_mode: "fallback_stub_gemini_unmerged"`) so endpoints remain inspectable; once Developer A's module is merged, live Gemini Flash calls are always executed (`gemini_mode: "gemini_live"`).
 
 ---
 
@@ -278,8 +289,7 @@ When `src/gemini.js` is not yet populated on a branch, `src/tools.js` falls back
 
 ## 6. Dependencies & Environment Variables (Developer D)
 
-`package.json` requires:
-- `"type": "module"` (required by both Developer A's Gemini modules and Backend ESM files)
+`package.json` requires (CommonJS — no `"type": "module"` needed):
 - Dependencies: `express`, `multer`, and optional `dotenv`
 
 Environment variables:
@@ -287,4 +297,4 @@ Environment variables:
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`, used by Developer A's `src/gemini.js`)
 - `GEMINI_MODEL` (optional, default `"gemini-3.8-flash"` in `src/gemini.js`)
 - `PRELOAD_DEMO_STATE` (`"true"` to preload demo stall state on server boot)
-- `GEMINI_FALLBACK_ON_ERROR` (`"true"` to fall back to deterministic stubs if Gemini throws during offline demos; default `"false"`)
+- `GEMINI_FALLBACK_ON_ERROR` (`"true"` to fall back to structural stubs if Gemini throws during offline demos; default `"false"`)

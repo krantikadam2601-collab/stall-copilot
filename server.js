@@ -1,24 +1,20 @@
 try {
-  await import('dotenv/config');
-} catch {
+  require('dotenv').config();
+} catch (_) {
   // dotenv is optional when environment variables are injected by the runtime (e.g. Cloud Run).
 }
 
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import express from 'express';
-import multer from 'multer';
-import { getState, resetState } from './src/state.js';
-import {
+const path = require('path');
+const express = require('express');
+const multer = require('multer');
+const { getState, resetState } = require('./src/state');
+const {
   AppError,
   save_catalog,
   generate_stock_plan,
   create_offer,
   update_plan,
-} from './src/tools.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+} = require('./src/tools');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -159,30 +155,27 @@ function normalizeAudioMime(mimetype) {
   return clean;
 }
 
-async function checkGeminiReady() {
+function checkGeminiReady() {
   try {
-    const mod = await import('./src/gemini.js');
-    return Boolean(
-      mod &&
-        typeof mod.analyzeCatalog === 'function' &&
-        typeof mod.generateStockPlan === 'function' &&
-        typeof mod.generatePromotionalOffers === 'function' &&
-        typeof mod.updatePlanFromFeedback === 'function'
-    );
+    const mod = require('./src/gemini');
+    const hasCatalog = typeof mod.extractCatalog === 'function' || typeof mod.generateCatalog === 'function';
+    const hasPlan = typeof mod.generateStockPlan === 'function' || typeof mod.generatePlan === 'function';
+    const hasOffers = typeof mod.generateOffers === 'function';
+    const hasUpdate = typeof mod.updatePlan === 'function' || typeof mod.generateUpdate === 'function';
+    return Boolean(mod && hasCatalog && hasPlan && hasOffers && hasUpdate);
   } catch {
     return false;
   }
 }
 
-app.get('/health', async (req, res) => {
+app.get('/health', (req, res) => {
   const current = getState();
-  const geminiReady = await checkGeminiReady();
   res.json({
     ok: true,
     success: true,
     status: 'ok',
     uptime_seconds: Math.round(process.uptime()),
-    gemini_ready: geminiReady,
+    gemini_ready: checkGeminiReady(),
     state_summary: {
       catalog_items: Array.isArray(current.catalog) ? current.catalog.length : 0,
       stall_type: current.stall_type,
@@ -242,7 +235,8 @@ app.post('/catalog', uploadMedia, async (req, res, next) => {
       voiceText,
       catalog: providedCatalog,
       stallType: body.stall_type || null,
-      vendorLanguage: body.language || body.vendor_language || 'mr',
+      vendorLanguage: body.vendor_language || body.language || 'English',
+      stationName: body.station_name || null,
     });
 
     res.json({
@@ -272,7 +266,7 @@ app.post('/plan', async (req, res, next) => {
       rushProfile,
       stationName: body.station_name || null,
       vendorBusyWindow: body.vendor_busy_window || null,
-      language: body.language || 'mr',
+      vendorLanguage: body.vendor_language || body.language || 'English',
     });
 
     res.json({
@@ -287,15 +281,16 @@ app.post('/plan', async (req, res, next) => {
 
 /**
  * POST /offers
- * Receives generated plan (either wrapped in { plan } or directly as plan JSON) and vendor language,
- * and returns localized promotional offers and copy.
+ * Receives generated plan (either { plan } or direct plan JSON) and vendor language,
+ * and returns promotional offers and localized copy.
  */
 app.post('/offers', async (req, res, next) => {
   try {
     const body = req.body || {};
     const explicitPlan = parseMaybeJson(body.plan, 'plan');
     const directPlan =
-      !explicitPlan && (Array.isArray(body.slots) || Array.isArray(body.time_slots))
+      !explicitPlan &&
+      (Array.isArray(body.time_blocks) || Array.isArray(body.slots) || Array.isArray(body.time_slots))
         ? body
         : null;
     const plan = explicitPlan || directPlan;
@@ -320,8 +315,8 @@ app.post('/offers', async (req, res, next) => {
 
 /**
  * POST /update
- * Receives day-end voice feedback (audio or text) and optional existing plan,
- * and returns the updated stock plan + plan_changes summary.
+ * Receives day-end voice feedback (audio or text) and existing plan,
+ * and returns the updated stock plan and structured change summary.
  */
 app.post('/update', uploadMedia, async (req, res, next) => {
   try {
@@ -342,7 +337,7 @@ app.post('/update', uploadMedia, async (req, res, next) => {
           : null,
       feedbackText,
       plan,
-      vendorLanguage: body.vendor_language || body.language || 'auto',
+      vendorLanguage: body.vendor_language || body.language || 'English',
     });
 
     res.json({
@@ -409,13 +404,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-const isMainModule =
-  Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
-
-if (isMainModule) {
+if (require.main === module) {
   app.listen(PORT, HOST, () => {
     console.log(`Stall Copilot backend listening on http://${HOST}:${PORT}`);
   });
 }
 
-export default app;
+module.exports = app;

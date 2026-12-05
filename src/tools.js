@@ -1,15 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { getState, updateState, appendStepLog } from './state.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const fs = require('fs');
+const path = require('path');
+const { getState, updateState, appendStepLog } = require('./state');
 
 const RUSH_PROFILES_PATH = path.join(__dirname, 'data', 'rush_profiles.json');
 const TIMETABLE_PATH = path.join(__dirname, 'data', 'pink_line_timetable.json');
 
-export class AppError extends Error {
+class AppError extends Error {
   constructor(statusCode, code, message, details = null) {
     super(message);
     this.name = 'AppError';
@@ -28,41 +24,51 @@ function loadJsonFile(filePath, fallback) {
   }
 }
 
-async function getGeminiModule() {
+function getGeminiModule() {
   try {
-    const mod = await import('./gemini.js');
+    const mod = require('./gemini');
     return mod && typeof mod === 'object' ? mod : {};
   } catch (err) {
-    if (err?.code !== 'ERR_MODULE_NOT_FOUND' && err?.code !== 'MODULE_NOT_FOUND') {
+    if (err.code !== 'MODULE_NOT_FOUND') {
       console.warn('[tools] Failed to load src/gemini.js:', err.message);
     }
     return {};
   }
 }
 
+function resolveGeminiFn(gemini, candidateNames) {
+  for (const name of candidateNames) {
+    if (gemini && typeof gemini[name] === 'function') {
+      return { fn: gemini[name], name };
+    }
+  }
+  return { fn: null, name: null };
+}
+
 function shouldFallbackOnGeminiError() {
   return process.env.GEMINI_FALLBACK_ON_ERROR === 'true';
 }
 
-async function invokeGeminiOrFallback(fnName, payload, fallbackFn) {
-  const gemini = await getGeminiModule();
-  const fn = gemini && typeof gemini[fnName] === 'function' ? gemini[fnName] : null;
+async function invokeGeminiOrFallback(candidateNames, payload, fallbackFn) {
+  const gemini = getGeminiModule();
+  const { fn, name } = resolveGeminiFn(gemini, candidateNames);
 
   if (!fn) {
     const result = await fallbackFn();
-    return { result, gemini_mode: 'fallback_stub' };
+    return { result, gemini_mode: 'fallback_stub_gemini_unmerged', gemini_fn: null };
   }
 
   try {
     const result = await fn(payload);
-    return { result, gemini_mode: 'gemini_live' };
+    return { result, gemini_mode: 'gemini_live', gemini_fn: name };
   } catch (err) {
     if (shouldFallbackOnGeminiError()) {
       const result = await fallbackFn();
       return {
         result,
         gemini_mode: 'fallback_after_error',
-        gemini_error: err?.message || 'Unknown error',
+        gemini_fn: name,
+        gemini_error: err.message,
       };
     }
     if (err instanceof AppError) {
@@ -73,15 +79,15 @@ async function invokeGeminiOrFallback(fnName, payload, fallbackFn) {
       throw new AppError(
         mapped.statusCode || 502,
         mapped.body?.error?.code || 'GEMINI_ERROR',
-        mapped.body?.error?.message || `Gemini error in ${fnName}`,
+        mapped.body?.error?.message || `Gemini error in ${name}`,
         mapped.body?.error?.details ?? null
       );
     }
     throw new AppError(
-      err?.status || err?.statusCode || 502,
-      err?.code || 'GEMINI_ERROR',
-      `Gemini integration error in ${fnName}: ${err?.message || 'Unknown error'}`,
-      err?.details || null
+      err.statusCode || err.status || 502,
+      err.code || 'GEMINI_ERROR',
+      `Gemini integration error in ${name}: ${err.message}`,
+      err.details || null
     );
   }
 }
@@ -118,16 +124,23 @@ function normalizeCatalogItems(items) {
     .filter((item) => item && (item.name || item.item || item.title))
     .map((item, idx) => {
       const name = String(item.name || item.item || item.title).trim();
-      const price = item.unit_price_inr ?? item.price_inr ?? item.price_estimate ?? item.price ?? null;
-      const stock =
+      const rawPrice =
+        item.price_estimate ?? item.unit_price_inr ?? item.price_inr ?? item.price ?? null;
+      const rawStock =
+        item.current_stock_estimate ??
         item.estimated_quantity ??
         item.est_stock ??
-        item.current_stock_estimate ??
         item.stock ??
         item.quantity ??
         null;
-      const numericPrice = price !== null && price !== '' && !Number.isNaN(Number(price)) ? Number(price) : null;
-      const numericStock = stock !== null && stock !== '' && !Number.isNaN(Number(stock)) ? Number(stock) : null;
+      const numericPrice =
+        rawPrice !== null && rawPrice !== '' && !Number.isNaN(Number(rawPrice))
+          ? Number(rawPrice)
+          : null;
+      const numericStock =
+        rawStock !== null && rawStock !== '' && !Number.isNaN(Number(rawStock))
+          ? Number(rawStock)
+          : null;
       const quantitySource = item.quantity_source || 'unknown';
       const isEstimate =
         typeof item.is_estimate === 'boolean'
@@ -135,15 +148,15 @@ function normalizeCatalogItems(items) {
           : quantitySource !== 'vendor_voice';
 
       return {
-        id: item.id || `item_${idx + 1}`,
+        id: item.id || `item-${idx + 1}`,
         name,
         local_name: item.local_name ? String(item.local_name).trim() : '',
         category: item.category ? String(item.category).trim() : 'general',
-        unit: item.unit ? String(item.unit).trim() : 'units',
+        unit: item.unit ? String(item.unit).trim() : 'unit',
+        price_estimate: numericPrice,
         price_inr: numericPrice,
-        unit_price_inr: numericPrice,
+        current_stock_estimate: numericStock,
         est_stock: numericStock,
-        estimated_quantity: numericStock,
         quantity_source: quantitySource,
         is_estimate: isEstimate,
         confidence: item.confidence || 'medium',
@@ -162,77 +175,54 @@ function ensureSlotsAreEstimates(slots) {
   }));
 }
 
-function parseSlotTimes(windowStr) {
-  const parts = String(windowStr || '')
-    .split('-')
-    .map((s) => s.trim());
-  return {
-    start_time: parts[0] || '08:00',
-    end_time: parts[1] || '10:30',
-  };
-}
-
-function mapRushLevel(level) {
-  const normalized = String(level || '').toLowerCase();
-  if (normalized === 'peak') return 'peak';
-  if (normalized === 'high' || normalized === 'busy') return 'high';
-  if (normalized === 'medium' || normalized === 'moderate') return 'moderate';
-  return 'low';
-}
-
-function toFrontendSlots(timeSlots) {
-  if (!Array.isArray(timeSlots)) {
+function toFrontendSlots(timeBlocks) {
+  if (!Array.isArray(timeBlocks)) {
     return [];
   }
-  return timeSlots.map((slot) => {
-    const time =
-      slot.time ||
-      (slot.start_time && slot.end_time ? `${slot.start_time} - ${slot.end_time}` : slot.window || '08:00 - 10:30');
-    const rush = String(slot.rush_level || slot.intensity || '').toLowerCase();
+  return timeBlocks.map((block) => {
+    const rush = String(block.rush_level || block.intensity || '').toLowerCase();
     const intensity = rush === 'peak' || rush === 'high' || rush === 'busy' ? 'busy' : 'slow';
-    const recs = Array.isArray(slot.stock_recommendations)
-      ? slot.stock_recommendations
-      : Array.isArray(slot.stock)
-        ? slot.stock
+    const recs = Array.isArray(block.recommended_stock)
+      ? block.recommended_stock
+      : Array.isArray(block.stock)
+        ? block.stock
         : [];
 
     return {
-      slot_id: slot.slot_id || undefined,
-      time,
-      label: slot.label || 'Time Slot',
+      time: block.window || block.time || '08:00-10:30',
+      label: block.label || 'Time Slot',
       intensity,
       is_estimate: true,
       stock: recs.map((r) => ({
-        item: r.product_name || r.item || 'Item',
-        qty: Number(r.recommended_quantity ?? r.qty ?? 0),
-        unit: r.unit || 'units',
+        item: r.item || r.product_name || 'Item',
+        qty: Number(r.recommended_qty_estimate ?? r.recommended_quantity ?? r.qty ?? 0),
+        unit: r.unit || 'unit',
         is_estimate: typeof r.is_estimate === 'boolean' ? r.is_estimate : true,
       })),
-      action: slot.slot_reasoning || slot.action || 'Adjust batch preparation based on commuter rush.',
+      action: block.prep_note || block.action || 'Adjust batch preparation based on commuter rush.',
     };
   });
 }
 
-function ensurePlanHasTimeSlots(plan) {
+function ensurePlanHasTimeBlocks(plan) {
   if (!plan || typeof plan !== 'object') {
     return null;
   }
-  if (Array.isArray(plan.time_slots) && plan.time_slots.length > 0) {
+  if (Array.isArray(plan.time_blocks) && plan.time_blocks.length > 0) {
     return plan;
   }
   if (!Array.isArray(plan.slots) || plan.slots.length === 0) {
     return plan;
   }
 
-  const time_slots = plan.slots.map((slot, idx) => {
-    const { start_time, end_time } = parseSlotTimes(slot.time || slot.window);
+  const time_blocks = plan.slots.map((slot, idx) => {
     const rush_level = slot.intensity === 'busy' ? 'peak' : 'low';
-    const stock_recommendations = Array.isArray(slot.stock)
+    const recommended_stock = Array.isArray(slot.stock)
       ? slot.stock.map((s, sIdx) => ({
-          product_id: `item_${sIdx + 1}`,
-          product_name: s.item || s.product_name || `Item ${sIdx + 1}`,
-          recommended_quantity: Number(s.qty ?? s.recommended_quantity ?? 0),
-          unit: s.unit || 'units',
+          item_id: `item-${sIdx + 1}`,
+          item: s.item || s.product_name || `Item ${sIdx + 1}`,
+          unit: s.unit || 'unit',
+          recommended_qty_estimate: Number(s.qty ?? s.recommended_qty_estimate ?? 0),
           action: rush_level === 'peak' ? 'prep_high' : 'prep_light',
           is_estimate: true,
           reasoning: slot.action || 'Planning estimate from vendor schedule.',
@@ -240,41 +230,36 @@ function ensurePlanHasTimeSlots(plan) {
       : [];
 
     return {
-      slot_id: slot.slot_id || `slot_${idx + 1}`,
+      window: slot.time || slot.window || `slot-${idx + 1}`,
       label: slot.label || `Slot ${idx + 1}`,
-      start_time,
-      end_time,
       rush_level,
-      demand_estimate: {
-        level: rush_level,
-        estimated_total_orders_range: rush_level === 'peak' ? '40-65 orders (estimate)' : '10-25 orders (estimate)',
-        is_estimate: true,
-        basis: 'Planning estimate derived from stall profile.',
-      },
-      stock_recommendations,
-      slot_reasoning: slot.action || '',
+      estimated_customers: rush_level === 'peak' ? 120 : 40,
+      demand_multiplier: rush_level === 'peak' ? 1.8 : 0.8,
+      is_estimate: true,
+      recommended_stock,
+      prep_note: slot.action || '',
     };
   });
 
   return {
     ...plan,
-    time_slots,
+    time_blocks,
   };
 }
 
-function computeBusyWindowLabel(slots, vendorBusyWindow) {
+function computeBusyWindow(slots, vendorBusyWindow) {
   if (vendorBusyWindow && String(vendorBusyWindow).trim()) {
     return String(vendorBusyWindow).trim();
   }
   if (!Array.isArray(slots) || slots.length === 0) {
-    return '17:30 - 20:30';
+    return '17:30-20:30';
   }
   const ranked = [...slots].sort((a, b) => {
     const scoreA = Number(a.estimated_footfall_index ?? a.demand_multiplier ?? 0);
     const scoreB = Number(b.estimated_footfall_index ?? b.demand_multiplier ?? 0);
     return scoreB - scoreA;
   });
-  return ranked[0].window || ranked[0].slot || '17:30 - 20:30';
+  return ranked[0].window || ranked[0].slot || '17:30-20:30';
 }
 
 function parseCatalogFromText(text) {
@@ -296,228 +281,226 @@ function parseCatalogFromText(text) {
       .trim();
 
     return {
-      id: `item_${idx + 1}`,
+      id: `item-${idx + 1}`,
       name: name || `Item ${idx + 1}`,
       local_name: '',
       category: 'stall_item',
-      unit: 'units',
-      unit_price_inr: priceMatch ? Number(priceMatch[1]) : 20,
-      estimated_quantity: qtyMatch ? Number(qtyMatch[1]) : 30,
+      unit: 'unit',
+      price_estimate: priceMatch ? Number(priceMatch[1]) : 20,
+      current_stock_estimate: qtyMatch ? Number(qtyMatch[1]) : 30,
       quantity_source: priceMatch || qtyMatch ? 'vendor_voice' : 'visual_estimate',
       is_estimate: !(priceMatch || qtyMatch),
       confidence: 'medium',
-      notes: 'Parsed via backend fallback stub.',
+      notes: 'Parsed via backend structural fallback (src/gemini.js not yet merged).',
     };
   });
 }
 
-function buildFallbackCatalog({ voiceText, stallType, hasImage, hasAudio, language }) {
+function buildFallbackCatalog({ voiceText, stallType, hasPhoto, hasAudio, vendorLanguage }) {
   const parsed = parseCatalogFromText(voiceText);
-  const products =
+  const catalog =
     parsed.length > 0
       ? parsed
       : [
           {
-            id: 'masala_chai',
+            id: 'item-1',
             name: 'Masala Chai',
             local_name: 'मसाला चहा',
             category: 'beverage',
-            unit: 'cups',
-            unit_price_inr: 15,
-            estimated_quantity: 80,
+            unit: 'cup',
+            price_estimate: 15,
+            current_stock_estimate: 80,
             quantity_source: 'visual_estimate',
             is_estimate: true,
             confidence: 'medium',
-            notes: 'Fallback sample item while Gemini module is unavailable.',
+            notes: 'Structural fallback while Gemini module is unmerged.',
           },
           {
-            id: 'aloo_samosa',
-            name: 'Aloo Samosa',
-            local_name: 'आलू समोसा',
-            category: 'hot_snack',
-            unit: 'pieces',
-            unit_price_inr: 20,
-            estimated_quantity: 50,
+            id: 'item-2',
+            name: 'Samosa',
+            local_name: 'समोसा',
+            category: 'snack',
+            unit: 'piece',
+            price_estimate: 20,
+            current_stock_estimate: 50,
             quantity_source: 'visual_estimate',
             is_estimate: true,
             confidence: 'medium',
-            notes: 'Fallback sample item while Gemini module is unavailable.',
+            notes: 'Structural fallback while Gemini module is unmerged.',
           },
         ];
 
-  const editable = voiceText
+  const transcript = voiceText
     ? String(voiceText).trim()
     : hasAudio
-      ? 'Audio received; fallback stub cannot transcribe raw audio without Developer A Gemini module.'
-      : hasImage
-        ? 'Photo received; fallback stub inferred sample items.'
-        : 'Fallback sample catalog.';
+      ? 'Audio received; connect src/gemini.js for live transcription.'
+      : hasPhoto
+        ? 'Photo received; connect src/gemini.js for live visual extraction.'
+        : 'Catalog saved.';
 
   return {
-    detected_language: language || 'unknown',
-    transcript: {
-      raw: editable,
-      editable_text: editable,
-      english_summary: editable,
+    detected_language: vendorLanguage || 'unknown',
+    transcript,
+    transcript_details: {
+      raw: transcript,
+      editable_text: transcript,
+      english_summary: transcript,
     },
-    stall_type_guess: stallType || 'tea_snacks',
-    products,
+    stall_type: stallType || 'tea_snacks',
+    catalog,
     vendor_corrections_applied: [],
-    warnings: ['Generated using backend fallback stub (src/gemini.js not yet active).'],
+    warnings: ['src/gemini.js is not yet merged on this branch; using structural fallback.'],
   };
 }
 
-function buildFallbackStockPlan({ catalog, stallType, rushProfile, vendorBusyWindow }) {
-  const slots = Array.isArray(rushProfile?.slots) ? rushProfile.slots : [];
-  const time_slots = slots.map((slot, idx) => {
-    const { start_time, end_time } = parseSlotTimes(slot.window);
-    const rush_level = mapRushLevel(slot.rush_level);
+function buildFallbackStockPlan({ catalog, stall_type, rush_profile, rush_source, vendor_busy_window }) {
+  const slots = Array.isArray(rush_profile && rush_profile.slots) ? rush_profile.slots : [];
+  const time_blocks = slots.map((slot) => {
     const multiplier = Number(slot.demand_multiplier || 1);
-    const stock_recommendations = catalog.map((item) => {
-      const base = Number(item.estimated_quantity ?? item.est_stock ?? 30);
+    const recommended_stock = catalog.map((item) => {
+      const base = Number(item.current_stock_estimate ?? item.est_stock ?? 30);
       const qty = Math.max(5, Math.round((base / Math.max(1, slots.length)) * multiplier * 1.4));
       return {
-        product_id: item.id,
-        product_name: item.name,
-        recommended_quantity: qty,
-        unit: item.unit || 'units',
-        action: rush_level === 'peak' || rush_level === 'high' ? 'prep_high' : 'prep_light',
+        item_id: item.id,
+        item: item.name,
+        unit: item.unit || 'unit',
+        recommended_qty_estimate: qty,
+        action: slot.rush_level === 'peak' || slot.rush_level === 'high' ? 'prep_high' : 'prep_light',
         is_estimate: true,
         reasoning: `Estimated ${multiplier}x demand multiplier for ${slot.label}.`,
       };
     });
 
     return {
-      slot_id: `slot_${idx + 1}`,
+      window: slot.window,
       label: slot.label,
-      start_time,
-      end_time,
-      rush_level,
-      demand_estimate: {
-        level: rush_level,
-        estimated_total_orders_range: `${Math.round(Number(slot.estimated_customers_per_hour || 20) * 1.5)}-${Math.round(Number(slot.estimated_customers_per_hour || 20) * 2.2)} orders (estimate)`,
-        is_estimate: true,
-        basis: slot.notes || 'Fallback stall rush profile estimate.',
-      },
-      stock_recommendations,
-      slot_reasoning:
-        vendorBusyWindow && slot.window === vendorBusyWindow
-          ? `Vendor-highlighted busy window (${vendorBusyWindow}). ${slot.notes || ''}`.trim()
+      rush_level: slot.rush_level,
+      estimated_customers: Math.round(Number(slot.estimated_customers_per_hour || 20) * 2),
+      demand_multiplier: multiplier,
+      is_estimate: true,
+      recommended_stock,
+      prep_note:
+        vendor_busy_window && slot.window === vendor_busy_window
+          ? `Vendor-highlighted busy window (${vendor_busy_window}). ${slot.notes || ''}`.trim()
           : slot.notes || 'Prepare stock ahead of rush window.',
     };
   });
 
   return {
-    stall_type: stallType,
-    station_context: rushProfile?.station || 'Pune Metro Stop (Fallback Profile)',
-    estimation_disclaimer: 'All demand and stock quantities are planning estimates.',
-    time_slots,
+    stall_type,
+    rush_source,
+    vendor_busy_window,
+    is_estimate: true,
+    estimate_disclaimer: 'All customer counts and stock quantities are planning estimates.',
+    time_blocks,
     summary: {
       top_priority_items: catalog.slice(0, 3).map((c) => c.name),
-      prep_notes: ['Batch-fry snacks shortly before peak commuter arrival windows (estimate).'],
+      prep_notes: ['Batch-prepare perishable snacks shortly before peak windows (estimate).'],
       localized_summary: 'Fallback stock plan generated from metro stall rush profile.',
     },
   };
 }
 
-function buildFallbackOffers({ plan, stallType }) {
-  const firstSlot = Array.isArray(plan?.time_slots) && plan.time_slots[0];
-  const peakSlot =
-    (Array.isArray(plan?.time_slots) &&
-      plan.time_slots.find((s) => s.rush_level === 'peak' || s.rush_level === 'high')) ||
-    firstSlot;
-
-  const topItem =
-    peakSlot?.stock_recommendations?.[0]?.product_name || 'Masala Chai + Snack';
-  const slotTime = peakSlot ? `${peakSlot.start_time} - ${peakSlot.end_time}` : '17:30 - 20:30';
+function buildFallbackOffers({ plan, vendor_language, stall_type }) {
+  const firstBlock = Array.isArray(plan && plan.time_blocks) && plan.time_blocks[0];
+  const peakBlock =
+    (Array.isArray(plan && plan.time_blocks) &&
+      plan.time_blocks.find((b) => b.rush_level === 'peak' || b.rush_level === 'high')) ||
+    firstBlock;
+  const topItem = peakBlock?.recommended_stock?.[0]?.item || 'Masala Chai';
+  const busyWindow = peakBlock?.window || plan?.vendor_busy_window || '17:30-20:30';
 
   return {
-    offers: [
+    vendor_language: String(vendor_language || 'English'),
+    stall_type: stall_type || (plan && plan.stall_type) || 'general',
+    is_estimate: true,
+    promotions: [
       {
-        offer_id: 'offer_peak_combo',
-        slot_id: peakSlot?.slot_id || 'peak_slot',
-        slot_label: slotTime,
-        target_products: [topItem],
+        offer_id: 'offer-peak',
+        title: `Metro Rush ${topItem} Combo`,
+        target_window: busyWindow,
         offer_type: 'rush_speed',
-        title: 'Metro Rush Quick Combo',
         mechanic: `METRO RUSH: ${topItem.toUpperCase()} SPECIAL`,
-        copy_marathi: `मेट्रोच्या गर्दीत झटपट सेवा! गरमागरम ${topItem} खास कॉम्बो दरात (${slotTime}).`,
-        copy_hindi: `मेट्रो की भीड़ में झटपट सेवा! गरमागरम ${topItem} खास कॉम्बो ऑफर (${slotTime}).`,
-        copy_english: `Quick metro commuter special on ${topItem} during ${slotTime}!`,
-        goal: 'Speed up peak-hour queue conversion',
-        reasoning: `Targets ${stallType || 'stall'} peak rush window.`,
-      },
-      {
-        offer_id: 'offer_lull_saver',
-        slot_id: 'midday_lull',
-        slot_label: '13:00 - 16:00',
-        target_products: [topItem],
-        offer_type: 'lull_discount',
-        title: 'Afternoon Saver Offer',
-        mechanic: `AFTERNOON SAVER ON ${topItem.toUpperCase()}`,
-        copy_marathi: `दुपारची खास बचत! ${topItem} वर झटपट सवलत मिळवा.`,
-        copy_hindi: `दोपहर की खास बचत! ${topItem} पर तुरंत छूट पाएं।`,
-        copy_english: `Midday value saver on ${topItem} to keep fresh stock moving.`,
-        goal: 'Boost off-peak afternoon turnover',
-        reasoning: 'Reduces midday lull inventory carry-over.',
+        copy: `Fresh ${topItem} ready right outside the metro exit during ${busyWindow}!`,
+        copy_marathi: `मेट्रोच्या गर्दीत झटपट सेवा! गरमागरम ${topItem} खास कॉम्बो दरात (${busyWindow}).`,
+        copy_hindi: `मेट्रो की भीड़ में झटपट सेवा! गरमागरम ${topItem} खास कॉम्बो ऑफर (${busyWindow}).`,
+        copy_english: `Fresh ${topItem} ready right outside the metro exit during ${busyWindow}!`,
+        expected_uplift_estimate: '10-15% faster queue conversion (estimate)',
+        is_estimate: true,
+        reasoning: 'Targets peak metro commuter turnover.',
       },
     ],
-    general_tips: ['Display the short board line visibly facing the metro exit gate.'],
+    general_tips: ['Display short board line facing the metro exit gate.'],
   };
 }
 
-function buildFallbackUpdate({ currentPlan, feedbackText }) {
+function buildFallbackUpdatedPlan({ feedbackText, plan }) {
   const feedback = String(feedbackText || '').trim();
   const lower = feedback.toLowerCase();
   const isDecrease = /(leftover|left over|extra|unsold|wasted|slow|rain|less|decrease|शिल्लक|बचा)/i.test(lower);
-  const delta = isDecrease ? -10 : 15;
-  const changeType = isDecrease ? 'decrease' : 'increase';
+  const factor = isDecrease ? 0.85 : 1.2;
 
-  const firstSlot = currentPlan?.time_slots?.[0];
-  const firstRec = firstSlot?.stock_recommendations?.[0];
-  const prevQty = Number(firstRec?.recommended_quantity ?? 30);
-  const nextQty = Math.max(0, prevQty + delta);
-
-  const suggested_changes = firstRec
-    ? [
-        {
-          slot_id: firstSlot.slot_id || 'slot_1',
-          product_name: firstRec.product_name,
-          previous_quantity: prevQty,
-          suggested_quantity: nextQty,
-          delta,
-          unit: firstRec.unit || 'units',
-          change_type: changeType,
-          priority: 'vendor_override',
-          reason: isDecrease
-            ? 'Adjusted downward based on reported leftover/slow demand.'
-            : 'Adjusted upward based on reported rush/sell-out feedback.',
-        },
-      ]
-    : [];
+  const nextPlan = JSON.parse(JSON.stringify(plan));
+  const suggested_changes = [];
+  if (Array.isArray(nextPlan.time_blocks)) {
+    nextPlan.time_blocks = nextPlan.time_blocks.map((block, bIdx) => ({
+      ...block,
+      is_estimate: true,
+      recommended_stock: Array.isArray(block.recommended_stock)
+        ? block.recommended_stock.map((entry, eIdx) => {
+            const prevQty = Number(entry.recommended_qty_estimate || 10);
+            const nextQty = Math.max(1, Math.round(prevQty * factor));
+            if (bIdx === 0 && eIdx < 2) {
+              suggested_changes.push({
+                window: block.window,
+                item: entry.item,
+                previous_qty_estimate: prevQty,
+                suggested_qty_estimate: nextQty,
+                delta: nextQty - prevQty,
+                unit: entry.unit || 'unit',
+                change_type: isDecrease ? 'decrease' : 'increase',
+                priority: 'vendor_override',
+                reason: isDecrease
+                  ? 'Adjusted downward from reported leftovers/slow demand.'
+                  : 'Adjusted upward from reported sell-out/high rush.',
+              });
+            }
+            return {
+              ...entry,
+              recommended_qty_estimate: nextQty,
+              is_estimate: true,
+            };
+          })
+        : [],
+    }));
+  }
+  nextPlan.is_estimate = true;
+  nextPlan.last_feedback_applied = feedback || 'Voice feedback processed';
 
   return {
     detected_language: 'mixed',
-    feedback_transcript: {
-      raw: feedback || 'Audio feedback received (fallback stub).',
-      editable_text: feedback || 'Audio feedback received (fallback stub).',
-      english_summary: feedback || 'Vendor day-end feedback.',
+    feedback_transcript: feedback || 'Audio feedback received (src/gemini.js not yet merged).',
+    feedback_transcript_details: {
+      raw: feedback,
+      editable_text: feedback,
+      english_summary: feedback,
     },
+    changes_summary: isDecrease
+      ? 'Reduced estimated stock quantities by ~15% due to reported leftovers/slower demand.'
+      : 'Increased estimated stock quantities by ~20% due to reported sell-out / higher rush.',
     feedback_highlights: feedback ? [feedback] : [],
     suggested_changes,
-    updated_plan_summary: isDecrease
-      ? 'Reduced stock quantities slightly based on vendor day-end feedback (estimate).'
-      : 'Increased peak stock quantities based on vendor day-end feedback (estimate).',
-    localized_reply: 'Plan adjusted using your day-end feedback.',
+    plan: nextPlan,
+    localized_reply: 'Stock plan adjusted from day-end feedback.',
     vendor_overrides_preserved: true,
   };
 }
 
 /**
  * 1. save_catalog
- * Connects to Developer A's analyzeCatalog() and returns Developer C + spec-compatible JSON.
+ * Coordinates photo + voice input with Developer A's extractCatalog/generateCatalog and saves to state.
  */
-export async function save_catalog({
+async function save_catalog({
   photoBuffer = null,
   photoMimeType = null,
   audioBuffer = null,
@@ -525,7 +508,8 @@ export async function save_catalog({
   voiceText = '',
   catalog: providedCatalog = null,
   stallType = null,
-  vendorLanguage = 'mr',
+  vendorLanguage = 'English',
+  stationName = null,
 } = {}) {
   const hasPhoto = Boolean(photoBuffer);
   const hasAudio = Boolean(audioBuffer);
@@ -536,79 +520,71 @@ export async function save_catalog({
     throw new AppError(
       400,
       'VALIDATION_ERROR',
-      'Provide at least a stall photograph, voice audio, transcript/voice_text, or catalog items.'
+      'Provide at least a stall photograph, voice audio, voice_text/transcript, or catalog items.'
     );
   }
 
-  let rawResult;
+  let result;
   let gemini_mode = 'direct_input';
 
   if (hasProvidedCatalog && !hasPhoto && !hasAudio) {
-    rawResult = {
+    result = {
       detected_language: vendorLanguage || 'unknown',
-      transcript: {
+      catalog: normalizeCatalogItems(providedCatalog),
+      transcript: hasVoiceText ? String(voiceText).trim() : '',
+      transcript_details: {
         raw: hasVoiceText ? String(voiceText).trim() : '',
         editable_text: hasVoiceText ? String(voiceText).trim() : '',
-        english_summary: hasVoiceText ? String(voiceText).trim() : '',
+        english_summary: '',
       },
-      stall_type_guess: stallType || getState().stall_type || 'general',
-      products: providedCatalog,
+      stall_type: stallType || getState().stall_type || 'general',
       vendor_corrections_applied: [],
       warnings: [],
     };
   } else {
     const invoked = await invokeGeminiOrFallback(
-      'analyzeCatalog',
+      ['extractCatalog', 'generateCatalog', 'analyzeCatalog'],
       {
-        image: hasPhoto ? { data: photoBuffer, mimeType: photoMimeType || 'image/jpeg' } : undefined,
-        audio: hasAudio ? { data: audioBuffer, mimeType: audioMimeType || 'audio/webm' } : undefined,
-        voiceText: hasVoiceText ? String(voiceText).trim() : undefined,
+        photoBuffer,
+        photoMimeType,
+        audioBuffer,
+        audioMimeType,
+        voiceText: hasVoiceText ? String(voiceText).trim() : '',
+        stallType,
+        vendorLanguage,
+        stationName,
         existingCatalog: getState().catalog?.length ? getState().catalog : undefined,
-        language: vendorLanguage,
       },
-      () =>
-        buildFallbackCatalog({
-          voiceText,
-          stallType,
-          hasImage: hasPhoto,
-          hasAudio,
-          language: vendorLanguage,
-        })
+      () => buildFallbackCatalog({ voiceText, stallType, hasPhoto, hasAudio, vendorLanguage })
     );
-    rawResult = invoked.result;
+    result = invoked.result;
     gemini_mode = invoked.gemini_mode;
   }
 
-  const normalizedItems = normalizeCatalogItems(rawResult.products || rawResult.items || rawResult.catalog || []);
+  const normalizedCatalog = normalizeCatalogItems(
+    result.catalog || result.products || result.items || []
+  );
   const rushProfilesData = loadJsonFile(RUSH_PROFILES_PATH, { profiles: {}, aliases: {} });
-  const rawStallType = stallType || rawResult.stall_type_guess || getState().stall_type || 'general';
-  const stallTypeKey = resolveStallType(rawStallType, rushProfilesData);
-  const displayStallType =
-    rushProfilesData.profiles?.[stallTypeKey]?.display_name || String(rawStallType);
-
-  const transcriptDetail =
-    rawResult.transcript && typeof rawResult.transcript === 'object'
-      ? rawResult.transcript
-      : {
-          raw: String(rawResult.transcript ?? voiceText ?? '').trim(),
-          editable_text: String(rawResult.transcript ?? voiceText ?? '').trim(),
-          english_summary: '',
-        };
-  const transcriptText = String(
-    transcriptDetail.editable_text || transcriptDetail.raw || voiceText || ''
-  ).trim();
+  const resolvedStallType = resolveStallType(
+    stallType || result.stall_type || result.stall_type_guess || getState().stall_type,
+    rushProfilesData
+  );
+  const transcriptText =
+    typeof result.transcript === 'string'
+      ? result.transcript.trim()
+      : String(result.transcript?.editable_text || result.transcript?.raw || voiceText || '').trim();
 
   updateState({
-    catalog: normalizedItems,
-    stall_type: stallTypeKey,
+    catalog: normalizedCatalog,
+    stall_type: resolvedStallType,
   });
 
   appendStepLog(
     'save_catalog',
-    `Saved ${normalizedItems.length} catalog item(s) for stall_type="${stallTypeKey}".`,
+    `Saved ${normalizedCatalog.length} catalog item(s) for stall_type="${resolvedStallType}".`,
     {
-      item_count: normalizedItems.length,
-      stall_type: stallTypeKey,
+      item_count: normalizedCatalog.length,
+      stall_type: resolvedStallType,
       has_photo: hasPhoto,
       has_audio: hasAudio,
       has_transcript: Boolean(transcriptText),
@@ -617,16 +593,19 @@ export async function save_catalog({
   );
 
   return {
-    stall_type: displayStallType,
-    stall_type_key: stallTypeKey,
-    language: rawResult.detected_language || vendorLanguage || 'unknown',
+    catalog: normalizedCatalog,
+    items: normalizedCatalog,
     transcript: transcriptText,
-    transcript_detail: transcriptDetail,
-    items: normalizedItems,
-    catalog: normalizedItems,
-    products: normalizedItems,
-    vendor_corrections_applied: rawResult.vendor_corrections_applied || [],
-    warnings: rawResult.warnings || [],
+    transcript_details: result.transcript_details || {
+      raw: transcriptText,
+      editable_text: transcriptText,
+      english_summary: '',
+    },
+    stall_type: resolvedStallType,
+    language: result.detected_language || vendorLanguage,
+    vendor_language: vendorLanguage,
+    vendor_corrections_applied: result.vendor_corrections_applied || [],
+    warnings: result.warnings || [],
     gemini_mode,
     is_estimate: true,
     step_log: getState().step_log,
@@ -637,7 +616,7 @@ export async function save_catalog({
  * 2. get_rush_profile
  * Resolves demand rush profile from Pink Line timetable (only if verified) or fallback rush_profiles.json.
  */
-export async function get_rush_profile({
+async function get_rush_profile({
   stallType = null,
   stationName = null,
   rushProfile = null,
@@ -649,7 +628,7 @@ export async function get_rush_profile({
     stations: [],
   });
 
-  const stallTypeKey = resolveStallType(
+  const resolvedStallType = resolveStallType(
     stallType || getState().stall_type || 'general',
     rushProfilesData
   );
@@ -660,7 +639,7 @@ export async function get_rush_profile({
   if (rushProfile && (Array.isArray(rushProfile) || Array.isArray(rushProfile.slots))) {
     const customSlots = Array.isArray(rushProfile) ? rushProfile : rushProfile.slots;
     selectedProfile = {
-      display_name: rushProfile.display_name || `Custom Profile (${stallTypeKey})`,
+      display_name: rushProfile.display_name || `Custom Profile (${resolvedStallType})`,
       is_estimate: true,
       peak_windows: rushProfile.peak_windows || undefined,
       slots: ensureSlotsAreEstimates(customSlots),
@@ -676,9 +655,9 @@ export async function get_rush_profile({
         : null;
 
     const fallbackProfile =
-      rushProfilesData.profiles?.[stallTypeKey] ||
-      rushProfilesData.profiles?.general ||
-      { display_name: stallTypeKey, is_estimate: true, slots: [] };
+      (rushProfilesData.profiles && rushProfilesData.profiles[resolvedStallType]) ||
+      (rushProfilesData.profiles && rushProfilesData.profiles.general) ||
+      { display_name: resolvedStallType, is_estimate: true, slots: [] };
 
     if (matchedStation && Array.isArray(matchedStation.slots)) {
       selectedProfile = {
@@ -698,30 +677,29 @@ export async function get_rush_profile({
     }
   }
 
-  const busyWindow = computeBusyWindowLabel(selectedProfile.slots, vendorBusyWindow);
+  const resolvedBusyWindow = computeBusyWindow(selectedProfile.slots, vendorBusyWindow);
 
   updateState({
-    stall_type: stallTypeKey,
+    stall_type: resolvedStallType,
     rush_source,
-    vendor_busy_window: busyWindow,
+    vendor_busy_window: resolvedBusyWindow,
   });
 
   appendStepLog(
     'get_rush_profile',
-    `Resolved rush_source="${rush_source}" for stall_type="${stallTypeKey}"; busy window=${busyWindow} (estimate).`,
+    `Loaded rush_source="${rush_source}" for stall_type="${resolvedStallType}"; busy window=${resolvedBusyWindow} (estimate).`,
     {
-      stall_type: stallTypeKey,
+      stall_type: resolvedStallType,
       rush_source,
       station_name: stationName || null,
-      vendor_busy_window: busyWindow,
+      vendor_busy_window: resolvedBusyWindow,
     }
   );
 
   return {
-    stall_type: stallTypeKey,
-    display_stall_type: selectedProfile.display_name || stallTypeKey,
+    stall_type: resolvedStallType,
     rush_source,
-    vendor_busy_window: busyWindow,
+    vendor_busy_window: resolvedBusyWindow,
     rush_profile: selectedProfile,
     metro_reference: timetableData.general_operational_estimates || null,
     is_estimate: true,
@@ -730,15 +708,15 @@ export async function get_rush_profile({
 }
 
 /**
- * Generates time-based demand and stock plan using get_rush_profile + Developer A's generateStockPlan().
+ * Generates time-based demand and stock plan using get_rush_profile + Developer A's generateStockPlan/generatePlan.
  */
-export async function generate_stock_plan({
+async function generate_stock_plan({
   catalog = null,
   stallType = null,
   rushProfile = null,
   stationName = null,
   vendorBusyWindow = null,
-  language = 'mr',
+  vendorLanguage = 'English',
 } = {}) {
   const currentState = getState();
   const effectiveCatalog =
@@ -761,89 +739,91 @@ export async function generate_stock_plan({
     vendorBusyWindow: vendorBusyWindow ?? currentState.vendor_busy_window,
   });
 
-  const constraints = vendorBusyWindow
-    ? `Vendor explicitly noted busy window: ${vendorBusyWindow}. Prioritize stock readiness in this window.`
-    : null;
-
-  const { result: geminiPlan, gemini_mode } = await invokeGeminiOrFallback(
-    'generateStockPlan',
+  const { result: generatedPlan, gemini_mode } = await invokeGeminiOrFallback(
+    ['generateStockPlan', 'generatePlan'],
     {
       catalog: effectiveCatalog,
-      stallType: rushInfo.display_stall_type,
-      rushProfile: {
-        rush_source: rushInfo.rush_source,
-        vendor_busy_window: rushInfo.vendor_busy_window,
-        ...rushInfo.rush_profile,
-        metro_reference: rushInfo.metro_reference,
-      },
-      constraints,
-      language,
+      stall_type: rushInfo.stall_type,
+      rush_profile: rushInfo.rush_profile,
+      rush_source: rushInfo.rush_source,
+      vendor_busy_window: rushInfo.vendor_busy_window,
+      station_name: stationName || null,
+      vendor_language: vendorLanguage,
+      constraints: vendorBusyWindow
+        ? `Vendor explicitly noted busy window: ${vendorBusyWindow}.`
+        : null,
     },
     () =>
       buildFallbackStockPlan({
         catalog: effectiveCatalog,
-        stallType: rushInfo.display_stall_type,
-        rushProfile: rushInfo.rush_profile,
-        vendorBusyWindow: rushInfo.vendor_busy_window,
+        stall_type: rushInfo.stall_type,
+        rush_profile: rushInfo.rush_profile,
+        rush_source: rushInfo.rush_source,
+        vendor_busy_window: rushInfo.vendor_busy_window,
       })
   );
 
-  const time_slots = Array.isArray(geminiPlan.time_slots) ? geminiPlan.time_slots : [];
-  const slots = toFrontendSlots(time_slots);
-  const fullPlan = {
-    ...geminiPlan,
-    stall_type: geminiPlan.stall_type || rushInfo.display_stall_type,
-    stall_type_key: rushInfo.stall_type,
+  const time_blocks = Array.isArray(generatedPlan.time_blocks) ? generatedPlan.time_blocks : [];
+  const slots = toFrontendSlots(time_blocks);
+
+  const normalizedPlan = {
+    ...generatedPlan,
+    stall_type: generatedPlan.stall_type || rushInfo.stall_type,
     rush_source: rushInfo.rush_source,
     vendor_busy_window: rushInfo.vendor_busy_window,
     is_estimate: true,
-    time_slots,
+    time_blocks,
     slots,
   };
 
   updateState({
     catalog: effectiveCatalog,
-    plan: fullPlan,
+    plan: normalizedPlan,
   });
 
   appendStepLog(
     'generate_plan',
-    `Generated stock plan across ${slots.length} time slot(s) via ${rushInfo.rush_source}.`,
+    `Generated time-based stock plan with ${time_blocks.length} time block(s) using ${rushInfo.rush_source}.`,
     {
-      stall_type: fullPlan.stall_type,
-      rush_source: fullPlan.rush_source,
-      slot_count: slots.length,
+      stall_type: normalizedPlan.stall_type,
+      rush_source: normalizedPlan.rush_source,
+      block_count: time_blocks.length,
       gemini_mode,
     }
   );
 
   return {
-    ...fullPlan,
-    plan: fullPlan,
+    ...normalizedPlan,
+    plan: normalizedPlan,
     rush_profile: rushInfo.rush_profile,
     gemini_mode,
+    is_estimate: true,
     step_log: getState().step_log,
   };
 }
 
 /**
  * 3. create_offer
- * Calls Developer A's generatePromotionalOffers() and formats offers for Developer C + API consumers.
+ * Generates localized promotional offers from the stock plan via Developer A's generateOffers.
  */
-export async function create_offer({
+async function create_offer({
   plan = null,
   vendorLanguage = 'bilingual',
   catalog = null,
   stallType = null,
 } = {}) {
   const currentState = getState();
-  const candidatePlan = ensurePlanHasTimeSlots(plan || currentState.plan);
+  const effectivePlan = ensurePlanHasTimeBlocks(plan || currentState.plan);
 
-  if (!candidatePlan || !Array.isArray(candidatePlan.time_slots) || candidatePlan.time_slots.length === 0) {
+  if (
+    !effectivePlan ||
+    !Array.isArray(effectivePlan.time_blocks) ||
+    effectivePlan.time_blocks.length === 0
+  ) {
     throw new AppError(
       400,
       'MISSING_PLAN',
-      'Stock plan with time slots is required to create offers. Call POST /plan first or provide plan in request body.'
+      'Stock plan is required to create offers. Call POST /plan first or provide plan in request body.'
     );
   }
 
@@ -851,145 +831,96 @@ export async function create_offer({
     Array.isArray(catalog) && catalog.length > 0
       ? normalizeCatalogItems(catalog)
       : currentState.catalog;
-  const effectiveStallType = stallType || candidatePlan.stall_type || currentState.stall_type || 'general';
-  const preferredLanguage = String(vendorLanguage || 'bilingual').trim() || 'bilingual';
+  const effectiveStallType =
+    stallType || effectivePlan.stall_type || currentState.stall_type || 'general';
+  const lang = String(vendorLanguage || 'bilingual').trim() || 'bilingual';
 
   const { result: offersResult, gemini_mode } = await invokeGeminiOrFallback(
-    'generatePromotionalOffers',
+    ['generateOffers', 'generatePromotionalOffers'],
     {
-      plan: candidatePlan,
+      plan: effectivePlan,
+      vendor_language: lang,
       catalog: effectiveCatalog,
-      stallType: effectiveStallType,
-      preferredLanguage,
+      stall_type: effectiveStallType,
+      vendor_busy_window: effectivePlan.vendor_busy_window || currentState.vendor_busy_window,
     },
     () =>
       buildFallbackOffers({
-        plan: candidatePlan,
-        stallType: effectiveStallType,
+        plan: effectivePlan,
+        vendor_language: lang,
+        stall_type: effectiveStallType,
       })
   );
 
-  const normalizedOffers = (Array.isArray(offersResult.offers) ? offersResult.offers : []).map((offer, idx) => {
-    const targetProducts = Array.isArray(offer.target_products) ? offer.target_products : [];
-    const matchedSlot = candidatePlan.time_slots.find((s) => s.slot_id === offer.slot_id);
-    const slotWindow = matchedSlot
-      ? `${matchedSlot.start_time} - ${matchedSlot.end_time}`
-      : offer.slot_label || offer.slot || `Slot ${idx + 1}`;
+  const promotions = Array.isArray(offersResult.promotions) ? offersResult.promotions : [];
+  const offers = promotions.map((promo, idx) => ({
+    offer_id: promo.offer_id || `offer-${idx + 1}`,
+    slot: promo.target_window || `Slot ${idx + 1}`,
+    item: promo.title || 'Special Combo',
+    title: promo.title || 'Special Combo',
+    text_mr: promo.copy_marathi || promo.copy || '',
+    text_hi: promo.copy_hindi || promo.copy || '',
+    text_en: promo.copy_english || promo.copy || '',
+    board_line: promo.mechanic || promo.title || 'SPECIAL COMBO',
+    offer_type: promo.offer_type || 'combo',
+    expected_uplift_estimate: promo.expected_uplift_estimate || '',
+    is_estimate: true,
+  }));
 
-    return {
-      offer_id: offer.offer_id || `offer_${idx + 1}`,
-      slot: slotWindow,
-      slot_id: offer.slot_id || `slot_${idx + 1}`,
-      slot_label: offer.slot_label || slotWindow,
-      item: targetProducts.length > 0 ? targetProducts.join(' + ') : offer.item || offer.title || 'Combo',
-      target_products: targetProducts,
-      offer_type: offer.offer_type || 'combo',
-      title: offer.title || 'Special Offer',
-      mechanic: offer.mechanic || '',
-      text_mr: offer.copy_marathi || offer.text_mr || '',
-      text_hi: offer.copy_hindi || offer.text_hi || '',
-      text_en: offer.copy_english || offer.text_en || '',
-      board_line: offer.mechanic || offer.board_line || offer.title || 'SPECIAL COMBO',
-      goal: offer.goal || '',
-      reasoning: offer.reasoning || '',
-      is_estimate: true,
-    };
-  });
-
-  const savedOffers = {
-    offers: normalizedOffers,
-    general_tips: offersResult.general_tips || [],
-    vendor_language: preferredLanguage,
+  const normalizedOffers = {
+    ...offersResult,
+    vendor_language: offersResult.vendor_language || lang,
+    promotions,
+    offers,
     is_estimate: true,
   };
 
   updateState({
-    plan: candidatePlan,
-    offers: savedOffers,
+    plan: effectivePlan,
+    offers: normalizedOffers,
   });
 
   appendStepLog(
     'create_offer',
-    `Created ${normalizedOffers.length} promotional offer(s) (language="${preferredLanguage}").`,
+    `Created ${promotions.length} promotional offer(s) in "${normalizedOffers.vendor_language}".`,
     {
-      vendor_language: preferredLanguage,
-      offer_count: normalizedOffers.length,
+      vendor_language: normalizedOffers.vendor_language,
+      promotion_count: promotions.length,
       gemini_mode,
     }
   );
 
   return {
-    offers: normalizedOffers,
-    general_tips: savedOffers.general_tips,
-    vendor_language: preferredLanguage,
+    offers,
+    promotions,
+    general_tips: offersResult.general_tips || [],
+    offers_detail: normalizedOffers,
+    vendor_language: normalizedOffers.vendor_language,
     gemini_mode,
     is_estimate: true,
     step_log: getState().step_log,
   };
 }
 
-function applyChangesToPlan(plan, suggestedChanges) {
-  const nextPlan = JSON.parse(JSON.stringify(plan));
-  if (!Array.isArray(nextPlan.time_slots)) {
-    return nextPlan;
-  }
-
-  for (const chg of suggestedChanges) {
-    const targetName = String(chg.product_name || '').trim().toLowerCase();
-    if (!targetName) continue;
-
-    let applied = false;
-    for (const slot of nextPlan.time_slots) {
-      if (chg.slot_id && chg.slot_id !== 'all_slots' && slot.slot_id && slot.slot_id !== chg.slot_id) {
-        continue;
-      }
-      const rec = Array.isArray(slot.stock_recommendations)
-        ? slot.stock_recommendations.find(
-            (r) => String(r.product_name || '').trim().toLowerCase() === targetName
-          )
-        : null;
-      if (rec) {
-        const nextQty =
-          chg.suggested_quantity !== null && chg.suggested_quantity !== undefined
-            ? Number(chg.suggested_quantity)
-            : Math.max(0, Number(rec.recommended_quantity || 0) + Number(chg.delta || 0));
-        rec.recommended_quantity = Math.max(0, Math.round(nextQty));
-        rec.is_estimate = true;
-        applied = true;
-      }
-    }
-
-    if (!applied && nextPlan.time_slots[0]?.stock_recommendations) {
-      const rec = nextPlan.time_slots[0].stock_recommendations.find(
-        (r) => String(r.product_name || '').trim().toLowerCase() === targetName
-      );
-      if (rec && chg.suggested_quantity !== null && chg.suggested_quantity !== undefined) {
-        rec.recommended_quantity = Math.max(0, Math.round(Number(chg.suggested_quantity)));
-        rec.is_estimate = true;
-      }
-    }
-  }
-
-  nextPlan.slots = toFrontendSlots(nextPlan.time_slots);
-  nextPlan.is_estimate = true;
-  return nextPlan;
-}
-
 /**
  * 4. update_plan
- * Calls Developer A's updatePlanFromFeedback() and returns updated plan + Developer C fields.
+ * Applies day-end voice/text feedback via Developer A's updatePlan/generateUpdate.
  */
-export async function update_plan({
+async function update_plan({
   audioBuffer = null,
   audioMimeType = null,
   feedbackText = '',
   plan = null,
-  vendorLanguage = 'auto',
+  vendorLanguage = 'English',
 } = {}) {
   const currentState = getState();
-  const currentPlan = ensurePlanHasTimeSlots(plan || currentState.plan);
+  const effectivePlan = ensurePlanHasTimeBlocks(plan || currentState.plan);
 
-  if (!currentPlan || !Array.isArray(currentPlan.time_slots) || currentPlan.time_slots.length === 0) {
+  if (
+    !effectivePlan ||
+    !Array.isArray(effectivePlan.time_blocks) ||
+    effectivePlan.time_blocks.length === 0
+  ) {
     throw new AppError(
       400,
       'MISSING_PLAN',
@@ -1004,59 +935,63 @@ export async function update_plan({
     throw new AppError(
       400,
       'VALIDATION_ERROR',
-      'Provide day-end voice audio or feedback text to update the plan.'
+      'Provide day-end voice audio or feedback_text/transcript to update the plan.'
     );
   }
 
   const { result: updateResult, gemini_mode } = await invokeGeminiOrFallback(
-    'updatePlanFromFeedback',
+    ['updatePlan', 'generateUpdate', 'updatePlanFromFeedback'],
     {
-      currentPlan,
-      currentCatalog: currentState.catalog,
-      audio: hasAudio ? { data: audioBuffer, mimeType: audioMimeType || 'audio/webm' } : undefined,
-      feedbackText: hasFeedbackText ? String(feedbackText).trim() : undefined,
-      language: vendorLanguage,
+      audioBuffer,
+      audioMimeType,
+      feedbackText: hasFeedbackText ? String(feedbackText).trim() : '',
+      plan: effectivePlan,
+      catalog: currentState.catalog,
+      stall_type: effectivePlan.stall_type || currentState.stall_type,
+      vendor_language: vendorLanguage,
     },
-    () =>
-      buildFallbackUpdate({
-        currentPlan,
-        feedbackText,
-      })
+    () => buildFallbackUpdatedPlan({ feedbackText, plan: effectivePlan })
   );
 
-  const suggestedChanges = Array.isArray(updateResult.suggested_changes)
+  const rawUpdatedPlan = updateResult.plan || effectivePlan;
+  const time_blocks = Array.isArray(rawUpdatedPlan.time_blocks)
+    ? rawUpdatedPlan.time_blocks
+    : effectivePlan.time_blocks;
+  const updatedPlan = {
+    ...rawUpdatedPlan,
+    time_blocks,
+    slots: toFrontendSlots(time_blocks),
+    is_estimate: true,
+  };
+
+  const feedback_transcript =
+    typeof updateResult.feedback_transcript === 'string'
+      ? updateResult.feedback_transcript.trim()
+      : String(
+          updateResult.feedback_transcript?.editable_text ||
+            updateResult.feedback_transcript?.raw ||
+            feedbackText ||
+            ''
+        ).trim();
+
+  const suggested_changes = Array.isArray(updateResult.suggested_changes)
     ? updateResult.suggested_changes
     : [];
-  const updatedPlan = applyChangesToPlan(currentPlan, suggestedChanges);
 
-  const transcriptObj =
-    updateResult.feedback_transcript && typeof updateResult.feedback_transcript === 'object'
-      ? updateResult.feedback_transcript
-      : {
-          raw: String(feedbackText || ''),
-          editable_text: String(feedbackText || ''),
-          english_summary: '',
-        };
-  const transcriptText = String(
-    transcriptObj.editable_text || transcriptObj.raw || feedbackText || ''
-  ).trim();
-
-  const plan_changes = suggestedChanges.map((chg) => {
+  const plan_changes = suggested_changes.map((chg) => {
     const delta =
       chg.delta !== null && chg.delta !== undefined
         ? Number(chg.delta)
-        : chg.suggested_quantity !== null && chg.previous_quantity !== null
-          ? Number(chg.suggested_quantity) - Number(chg.previous_quantity)
+        : chg.suggested_qty_estimate !== null && chg.previous_qty_estimate !== null
+          ? Number(chg.suggested_qty_estimate) - Number(chg.previous_qty_estimate)
           : 0;
     const sign = delta >= 0 ? `+${delta}` : `${delta}`;
-    const slotMatch = updatedPlan.time_slots?.find((s) => s.slot_id === chg.slot_id);
-    const slotLabel = slotMatch ? slotMatch.label : chg.slot_id || 'Next Day';
     return {
-      item: chg.product_name,
-      change: `${sign} qty for ${slotLabel}`,
-      slot_id: chg.slot_id,
-      previous_quantity: chg.previous_quantity,
-      suggested_quantity: chg.suggested_quantity,
+      item: chg.item,
+      change: `${sign} qty for ${chg.window || 'Next Day'}`,
+      window: chg.window,
+      previous_qty_estimate: chg.previous_qty_estimate,
+      suggested_qty_estimate: chg.suggested_qty_estimate,
       delta,
       unit: chg.unit,
       change_type: chg.change_type,
@@ -1066,48 +1001,55 @@ export async function update_plan({
     };
   });
 
-  const sold_out = suggestedChanges
+  const sold_out = suggested_changes
     .filter((c) => c.change_type === 'increase' || Number(c.delta) > 0)
-    .map((c) => c.product_name);
-
-  const leftover = suggestedChanges
+    .map((c) => c.item);
+  const leftover = suggested_changes
     .filter((c) => c.change_type === 'decrease' || Number(c.delta) < 0)
-    .map((c) => `${c.product_name} (${Math.abs(Number(c.delta || 0))})`);
+    .map((c) => `${c.item} (${Math.abs(Number(c.delta || 0))})`);
 
-  const busyWindow = currentPlan.vendor_busy_window || currentState.vendor_busy_window || '';
+  const changes_summary = String(
+    updateResult.changes_summary || 'Updated plan based on day-end vendor feedback.'
+  ).trim();
 
   updateState({
     plan: updatedPlan,
-    vendor_busy_window: busyWindow || null,
+    vendor_busy_window: updatedPlan.vendor_busy_window || currentState.vendor_busy_window,
   });
 
-  const summaryMsg =
-    updateResult.updated_plan_summary ||
-    `Applied ${plan_changes.length} adjustment(s) from day-end feedback.`;
-
-  appendStepLog('update_plan', `Updated stock plan: ${summaryMsg}`, {
+  appendStepLog('update_plan', `Updated stock plan from day-end feedback: ${changes_summary}`, {
     has_audio: hasAudio,
     has_feedback_text: hasFeedbackText,
+    changes_summary,
     change_count: plan_changes.length,
     gemini_mode,
   });
 
   return {
-    transcript: transcriptText,
-    feedback_transcript: transcriptObj,
+    plan: updatedPlan,
+    transcript: feedback_transcript,
+    feedback_transcript,
+    feedback_transcript_details: updateResult.feedback_transcript_details || null,
     feedback_highlights: updateResult.feedback_highlights || [],
     sold_out,
     leftover,
-    vendor_busy_window: busyWindow,
+    vendor_busy_window: updatedPlan.vendor_busy_window || currentState.vendor_busy_window || '',
     plan_changes,
-    suggested_changes: suggestedChanges,
-    updated_plan_summary: summaryMsg,
+    suggested_changes,
+    changes_summary,
     localized_reply: updateResult.localized_reply || '',
     vendor_overrides_preserved: updateResult.vendor_overrides_preserved ?? true,
-    changes_summary: summaryMsg,
-    plan: updatedPlan,
     gemini_mode,
     is_estimate: true,
     step_log: getState().step_log,
   };
 }
+
+module.exports = {
+  AppError,
+  save_catalog,
+  get_rush_profile,
+  generate_stock_plan,
+  create_offer,
+  update_plan,
+};
