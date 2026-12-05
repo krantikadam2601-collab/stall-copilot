@@ -159,6 +159,20 @@
       logSubtitle: 'तुमच्या स्टॉल कोपायलटने केलेली सर्व कामे येथे दिसतात.',
       logEmpty: 'अद्याप कोणतीही AI नोंद नाही. सेटअप सुरू करा किंवा डेमो मोड दाबा.',
       logClearBtn: 'नोंदी साफ करा',
+      howTitle: 'स्टॉल कोपायलट कसे काम करते',
+      howSubtitle: '५ सोप्या पायऱ्या आणि तुमच्या स्टॉलची थेट AI कार्य नोंद.',
+      howStep1Title: '१. फोटो',
+      howStep1Desc: 'तुमच्या स्टॉलचा किंवा मेनूचा फोटो अपलोड करा.',
+      howStep2Title: '२. आवाज',
+      howStep2Desc: 'मराठी किंवा हिंदीत वस्तू आणि दर बोला.',
+      howStep3Title: '३. प्लॅन',
+      howStep3Desc: 'मेट्रोच्या गर्दीनुसार ४ वेळेचा स्टॉक प्लॅन मिळवा.',
+      howStep4Title: '४. ऑफर्स',
+      howStep4Desc: 'मराठी आणि हिंदी ऑफर कॉपी करून बोर्डवर लिहा.',
+      howStep5Title: '५. शिकणारे चक्र',
+      howStep5Desc: 'संध्याकाळच्या विक्रीनुसार उद्याचा प्लॅन आपोआप सुधारतो.',
+      howLiveLogTitle: 'थेट AI कार्य नोंद (Live Activity Log)',
+      howBtnTryDemo: 'डेमो चालवा',
       defaultStation: 'पुणे मेट्रो स्टेशन (नमुना)',
       defaultStallType: 'चहा आणि नाश्ता स्टॉल',
       heroKicker: 'लहान स्टॉल, मोठी स्वप्ने',
@@ -299,6 +313,20 @@
       logSubtitle: 'आपके स्टॉल कोपायलट द्वारा किए गए सभी काम यहाँ दिखते हैं।',
       logEmpty: 'अभी कोई AI गतिविधि नहीं है। सेटअप शुरू करें या डेमो मोड दबाएं।',
       logClearBtn: 'लॉग साफ़ करें',
+      howTitle: 'स्टॉल कोपायलट कैसे काम करता है',
+      howSubtitle: '५ आसान कदम और आपके स्टॉल का लाइव AI कार्य लॉग।',
+      howStep1Title: '१. फ़ोटो',
+      howStep1Desc: 'अपने स्टॉल या सामान की एक साफ़ फ़ोटो लें।',
+      howStep2Title: '२. आवाज़',
+      howStep2Desc: 'हिंदी या मराठी में अपना मेनू और दाम बोलें।',
+      howStep3Title: '३. प्लान',
+      howStep3Desc: 'मेट्रो टाइमटेबल के साथ ४ स्लॉट का स्टॉक प्लान पाएं।',
+      howStep4Title: '४. ऑफ़र',
+      howStep4Desc: 'मराठी व हिंदी ऑफ़र कॉपी करें और बोर्ड पर लिखें।',
+      howStep5Title: '५. सीखने का चक्र',
+      howStep5Desc: 'शाम के फीडबैक से कल का स्टॉक अपने आप सुधरता है।',
+      howLiveLogTitle: 'लाइव AI कार्य लॉग (Live Activity Log)',
+      howBtnTryDemo: 'डेमो चलाएं',
       defaultStation: 'नज़दीकी मेट्रो स्टेशन',
       defaultStallType: 'चाय और नाश्ता स्टॉल',
       heroKicker: 'छोटे स्टॉल, बड़ी कहानियाँ',
@@ -439,6 +467,20 @@
       logSubtitle: 'Everything your AI copilot has done for your stall today.',
       logEmpty: 'No AI actions recorded yet. Start in Setup or tap Demo mode.',
       logClearBtn: 'Clear Log',
+      howTitle: 'How Stall Copilot Works',
+      howSubtitle: '5 simple steps synced with metro rush, plus your live AI activity log.',
+      howStep1Title: '1. Photo',
+      howStep1Desc: 'Snap or upload a photo of your stall counter.',
+      howStep2Title: '2. Voice',
+      howStep2Desc: 'Speak your items and prices in Marathi or Hindi.',
+      howStep3Title: '3. Plan',
+      howStep3Desc: 'Get a 4-slot stock plan tuned to metro train rush.',
+      howStep4Title: '4. Offers',
+      howStep4Desc: 'Copy Marathi & Hindi promo lines for your chalkboard.',
+      howStep5Title: '5. Learning Loop',
+      howStep5Desc: 'Day-end voice feedback tunes tomorrow’s stock automatically.',
+      howLiveLogTitle: 'Live Activity Log',
+      howBtnTryDemo: 'Run Demo',
       defaultStation: 'Metro Gate Stall',
       defaultStallType: 'Chai & Snacks Stall',
       heroKicker: 'Small Stalls, Big Stories',
@@ -1378,6 +1420,85 @@
     `;
   }
 
+  function renderHowView() {
+    const entries = state.activityLog || [];
+    const steps = [
+      { num: 1, icon: ICONS.camera, title: t('howStep1Title'), desc: t('howStep1Desc'), href: '#setup', btn: t('navSetup') },
+      { num: 2, icon: ICONS.mic, title: t('howStep2Title'), desc: t('howStep2Desc'), href: '#setup', btn: t('navSetup') },
+      { num: 3, icon: ICONS.plan, title: t('howStep3Title'), desc: t('howStep3Desc'), href: '#plan', btn: t('navPlan') },
+      { num: 4, icon: ICONS.offers, title: t('howStep4Title'), desc: t('howStep4Desc'), href: '#offers', btn: t('navOffers') },
+      { num: 5, icon: ICONS.evening, title: t('howStep5Title'), desc: t('howStep5Desc'), href: '#evening', btn: t('navEvening') }
+    ];
+
+    return `
+      <section aria-labelledby="how-heading">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="how-heading">${escapeHtml(t('howTitle'))}</h1>
+            <p class="page-subtitle">${escapeHtml(t('howSubtitle'))}</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-how-demo">
+            <span class="btn-icon" aria-hidden="true">${ICONS.play}</span>
+            <span>${escapeHtml(t('howBtnTryDemo'))}</span>
+          </button>
+        </div>
+
+        <div class="how-flow-grid">
+          ${steps
+            .map(
+              (s) => `
+            <article class="how-step-card">
+              <div>
+                <div class="how-step-head">
+                  <span class="how-step-num">${s.num}</span>
+                  <h2 style="margin:0; font-size: 1.2rem;">${escapeHtml(s.title)}</h2>
+                </div>
+                <p class="how-step-desc" style="margin-top: 0.55rem;">${escapeHtml(s.desc)}</p>
+              </div>
+              <a href="${s.href}" class="btn btn-outline">
+                <span class="btn-icon" aria-hidden="true">${s.icon}</span>
+                <span>${escapeHtml(s.btn)}</span>
+              </a>
+            </article>`
+            )
+            .join('')}
+        </div>
+
+        <div class="hand-card">
+          <div class="page-header" style="margin-bottom: 0.75rem;">
+            <h2 style="margin:0;">${escapeHtml(t('howLiveLogTitle'))}</h2>
+            ${
+              entries.length
+                ? `<button type="button" class="btn btn-outline" id="btn-clear-log">
+                     <span class="btn-icon" aria-hidden="true">${ICONS.log}</span>
+                     <span>${escapeHtml(t('logClearBtn'))}</span>
+                   </button>`
+                : ''
+            }
+          </div>
+          ${
+            entries.length === 0
+              ? `<p>${escapeHtml(t('logEmpty'))}</p>`
+              : `<div class="log-list">
+                   ${entries
+                     .map(
+                       (entry, idx) => `
+                     <div class="log-item ${idx === 0 ? 'log-item-latest' : ''}">
+                       <div class="log-item-main">
+                         <span class="tag">${ICONS.spark}</span>
+                         <span>${escapeHtml(entry.text)}</span>
+                       </div>
+                       <span class="log-time">${escapeHtml(entry.time || '')}</span>
+                     </div>`
+                     )
+                     .join('')}
+                 </div>`
+          }
+        </div>
+      </section>
+    `;
+  }
+
   function renderLogView() {
     const entries = state.activityLog || [];
     return `
@@ -1951,6 +2072,11 @@
       });
     }
 
+    const howDemoBtn = document.getElementById('btn-how-demo');
+    if (howDemoBtn) {
+      howDemoBtn.addEventListener('click', activateDemoMode);
+    }
+
     const dashDemoBtn = document.getElementById('btn-dash-demo');
     if (dashDemoBtn) {
       dashDemoBtn.addEventListener('click', activateDemoMode);
@@ -2163,6 +2289,7 @@
     else if (state.route === 'login') main.innerHTML = renderLoginView();
     else if (state.route === 'onboarding') main.innerHTML = renderOnboardingView();
     else if (state.route === 'today' || state.route === 'dashboard') main.innerHTML = renderDashboardView();
+    else if (state.route === 'how') main.innerHTML = renderHowView();
     else if (state.route === 'plan') main.innerHTML = renderPlanView();
     else if (state.route === 'offers') main.innerHTML = renderOffersView();
     else if (state.route === 'evening') main.innerHTML = renderEveningView();
